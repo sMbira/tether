@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Manage your Tether account, family pet profiles, shared pet records, appointments, and downloadable receipts.">
+    <title>My Account - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html" class="active">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Tether Account Portal</h1>
+                <p>Manage your family's pets (Dad's, Mom's &amp; Child's pets), link shared pets across accounts so everyone sees the same medical records, book visits, and download receipts.</p>
+            </div>
+
+            <!-- Logged-out View: Separate Login Portal Cards -->
+            <div id="auth-view" class="panel-card wide-form">
+                <h3 style="text-align:center;">Choose Your Sign-In Portal</h3>
+                <p style="text-align:center; color:#48615b; margin-top:0;">
+                    Sign in through the portal that matches your Tether role:
+                </p>
+                <div class="portal-cards-grid">
+                    <a href="customer-login.html" class="portal-choice-card" style="border-top:4px solid #0f5c52;">
+                        <span class="badge">Pet Owners</span>
+                        <h3>Customer Login</h3>
+                        <p>Book appointments, track live progress, pay links sent by Finance, and view Medical Records.</p>
+                        <span class="btn-link">Customer Sign In &rarr;</span>
+                    </a>
+                    <a href="clinic-manager-login.html" class="portal-choice-card" style="border-top:4px solid #0369a1;">
+                        <span class="badge badge-blue">Assigns Doctors</span>
+                        <h3 style="color:#0369a1;">Clinic Manager Login</h3>
+                        <p>Review booking requests, assign veterinarians, log medical records, and dispatch ER cases.</p>
+                        <span class="btn-link" style="background:#0369a1;">Clinic Manager &rarr;</span>
+                    </a>
+                    <a href="finance-login.html" class="portal-choice-card" style="border-top:4px solid #6d28d9;">
+                        <span class="badge" style="background:#ede9fe; color:#5b21b6;">Payment Links</span>
+                        <h3 style="color:#6d28d9;">Finance Manager Login</h3>
+                        <p>Confirm doctor-assigned bookings, send payment links to customers, and audit receipts.</p>
+                        <span class="btn-link" style="background:#6d28d9;">Finance Sign In &rarr;</span>
+                    </a>
+                    <a href="admin-login.html" class="portal-choice-card" style="border-top:4px solid #1e293b;">
+                        <span class="badge badge-gray">Whole Website</span>
+                        <h3 style="color:#1e293b;">Admin Login</h3>
+                        <p>Manage all users, roles, clinic operations, finance, and platform-wide settings.</p>
+                        <span class="btn-link" style="background:#1e293b;">Admin Sign In &rarr;</span>
+                    </a>
+                    <a href="supplier-login.html" class="portal-choice-card" style="border-top:4px solid #b45309;">
+                        <span class="badge badge-amber">Supply Chain</span>
+                        <h3 style="color:#b45309;">Medical Supplier Login</h3>
+                        <p>Update veterinary medical inventory and fulfill clinic restock orders.</p>
+                        <span class="btn-link" style="background:#b45309;">Supplier Sign In &rarr;</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Logged-in View -->
+            <div id="dashboard-view" class="hidden">
+                <div class="panel-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px;">
+                    <div>
+                        <h3 id="profile-greeting" style="margin-bottom:4px;">Welcome!</h3>
+                        <p id="profile-details" style="margin:0; color:#48615b; text-align:left;"></p>
+                    </div>
+                    <div class="card-actions" style="margin-top:0;">
+                        <a class="btn-link hidden" id="open-admin-dashboard-btn" href="admin.html">Open Operations Dashboard &rarr;</a>
+                        <a class="btn-secondary" href="records.html">Pet Records Book</a>
+                        <a class="btn-link" href="appointments.html">+ Book Appointment</a>
+                        <button type="button" id="logout-btn" class="btn-secondary">Sign Out</button>
+                    </div>
+                </div>
+
+                <!-- My Pets & Family Pets -->
+                <div class="panel-card">
+                    <h3>My Family Pets</h3>
+                    <p style="text-align:left; color:#48615b; margin-top:0;">
+                        Add multiple pets (Dad's pet, Mom's pet, Child's pet) under one account. Newly added pets automatically pre-fill when you book an appointment.
+                    </p>
+                    <form id="pet-form" style="max-width:100%; margin:0 0 18px; padding:16px; background:#f8fbf9;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="pet-f-name">Pet Name</label>
+                                <input type="text" id="pet-f-name" required placeholder="Rex">
+                            </div>
+                            <div class="form-field">
+                                <label for="pet-f-caretaker">Family Member Label (optional)</label>
+                                <select id="pet-f-caretaker">
+                                    <option value="">-- Select or leave blank --</option>
+                                    <option value="Dad's Pet">Dad's Pet</option>
+                                    <option value="Mom's Pet">Mom's Pet</option>
+                                    <option value="Child's Pet">Child's Pet</option>
+                                    <option value="Family Pet">Family Pet</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="pet-f-species">Species</label>
+                                <select id="pet-f-species">
+                                    <option value="Dog">Dog</option>
+                                    <option value="Cat">Cat</option>
+                                    <option value="Bird">Bird</option>
+                                    <option value="Rabbit">Rabbit</option>
+                                    <option value="Reptile">Reptile</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="pet-f-breed">Breed</label>
+                                <select id="pet-f-breed" data-breed-for="pet-f-species">
+                                    <option value="">Loading breeds...</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="pet-f-age">Age (years)</label>
+                                <input type="number" id="pet-f-age" step="0.5" min="0" placeholder="3">
+                            </div>
+                            <div class="form-field">
+                                <label for="pet-f-weight">Weight (kg)</label>
+                                <input type="number" id="pet-f-weight" step="0.1" min="0" placeholder="12.5">
+                            </div>
+                            <div class="form-field full-width">
+                                <label for="pet-f-notes">Medical Notes</label>
+                                <input type="text" id="pet-f-notes" placeholder="Allergies, medications...">
+                            </div>
+                        </div>
+                        <button type="submit">Add Pet Profile</button>
+                        <div id="pet-banner" class="status-banner" role="status" aria-live="polite"></div>
+                    </form>
+                    <div id="pets-list" class="cards-grid"></div>
+                </div>
+
+                <!-- Link Existing Pet From Another Family Member's Account (Sync Records in Both Accounts) -->
+                <div class="panel-card" style="border-left: 5px solid #0f5c52;">
+                    <h3>Link a Pet Already in Another Family Account (Sync Records)</h3>
+                    <p style="text-align:left; color:#48615b; margin-top:0;">
+                        Is this pet already registered under Dad's or Mom's Tether account? Link it using the pet's <strong>Share Code (<code>PET-XXXXXX</code>)</strong> OR the other parent's <strong>Email + Pet Name</strong> so <strong>both accounts share the pet's full Medical Records Book and bookings</strong>.
+                    </p>
+                    <form id="link-pet-form" style="max-width:100%; margin:0; padding:16px; background:#f2f8f6;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="link-pet-code">Option A: Pet Share Code</label>
+                                <input type="text" id="link-pet-code" placeholder="e.g. PET-A1B2C3">
+                            </div>
+                            <div class="form-field">
+                                <label for="link-owner-email">Option B: Family Member's Email</label>
+                                <input type="email" id="link-owner-email" placeholder="e.g. dad@example.com">
+                            </div>
+                            <div class="form-field">
+                                <label for="link-pet-name">Option B: Pet's Name</label>
+                                <input type="text" id="link-pet-name" placeholder="e.g. Rex">
+                            </div>
+                            <div class="form-field">
+                                <label for="link-rel">Your Role in Family</label>
+                                <select id="link-rel">
+                                    <option value="Mom">Mom</option>
+                                    <option value="Dad">Dad</option>
+                                    <option value="Child">Child</option>
+                                    <option value="Co-Owner">Co-Owner / Caretaker</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit">Link Family Pet &amp; Sync Records</button>
+                        <div id="link-pet-banner" class="status-banner" role="status" aria-live="polite"></div>
+                    </form>
+                </div>
+
+                <!-- My Appointments & Receipts -->
+                <div class="panel-card">
+                    <h3>My Appointments &amp; Receipts</h3>
+                    <div id="appts-banner" class="status-banner" role="status" aria-live="polite"></div>
+                    <div id="my-appointments-list" class="cards-grid"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const {
+                apiFetch,
+                downloadReceipt,
+                renderProgressStepper,
+                getSelectedBreed,
+                escapeHtml,
+                clearAuth,
+                refreshSessionUser,
+                showBanner,
+                hideBanner,
+                formatCurrency,
+                formatDateTime,
+                formatServiceType,
+            } = window.TetherApp;
+
+            const authView = document.getElementById("auth-view");
+            const dashboardView = document.getElementById("dashboard-view");
+            const logoutBtn = document.getElementById("logout-btn");
+            const openAdminBtn = document.getElementById("open-admin-dashboard-btn");
+
+            const profileGreeting = document.getElementById("profile-greeting");
+            const profileDetails = document.getElementById("profile-details");
+            const petForm = document.getElementById("pet-form");
+            const petBanner = document.getElementById("pet-banner");
+            const petsList = document.getElementById("pets-list");
+
+            const linkPetForm = document.getElementById("link-pet-form");
+            const linkPetBanner = document.getElementById("link-pet-banner");
+
+            const apptsBanner = document.getElementById("appts-banner");
+            const myApptsList = document.getElementById("my-appointments-list");
+
+            logoutBtn.addEventListener("click", () => {
+                clearAuth();
+                window.location.href = "customer-login.html";
+            });
+
+            petForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(petBanner);
+                try {
+                    const res = await apiFetch("/api/pets", {
+                        method: "POST",
+                        body: {
+                            name: document.getElementById("pet-f-name").value.trim(),
+                            caretaker_label: document.getElementById("pet-f-caretaker").value,
+                            species: document.getElementById("pet-f-species").value,
+                            breed: getSelectedBreed(document.getElementById("pet-f-breed")),
+                            age_years: document.getElementById("pet-f-age").value || null,
+                            weight_kg: document.getElementById("pet-f-weight").value || null,
+                            medical_notes: document.getElementById("pet-f-notes").value.trim(),
+                        },
+                    });
+                    petForm.reset();
+                    const p = res.pet;
+                    showBanner(
+                        petBanner,
+                        "success",
+                        `Pet profile saved for <strong>${escapeHtml(p.name)}</strong> (Share Code: <code>${escapeHtml(p.pet_code)}</code>)! ` +
+                        `<a href="appointments.html?pet_id=${p.id}" style="font-weight:bold;">Book a Visit with Auto-Fill &rarr;</a>`
+                    );
+                    await loadPets();
+                } catch (err) {
+                    showBanner(petBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            linkPetForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(linkPetBanner);
+                const petCode = document.getElementById("link-pet-code").value.trim();
+                const ownerEmail = document.getElementById("link-owner-email").value.trim();
+                const petNameVal = document.getElementById("link-pet-name").value.trim();
+                const rel = document.getElementById("link-rel").value;
+
+                if (!petCode && (!ownerEmail || !petNameVal)) {
+                    showBanner(linkPetBanner, "error", "Enter either a Pet Share Code (PET-XXXXXX) OR both the family member's email and pet's name.");
+                    return;
+                }
+
+                try {
+                    const res = await apiFetch("/api/pets/link", {
+                        method: "POST",
+                        body: {
+                            pet_code: petCode,
+                            owner_email: ownerEmail,
+                            pet_name: petNameVal,
+                            relationship_label: rel,
+                        },
+                    });
+                    linkPetForm.reset();
+                    showBanner(
+                        linkPetBanner,
+                        "success",
+                        `${escapeHtml(res.message)} <a href="records.html" style="font-weight:bold;">View Synced Medical Records Book &rarr;</a>`
+                    );
+                    await Promise.all([loadPets(), loadMyAppointments()]);
+                } catch (err) {
+                    showBanner(linkPetBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            async function loadPets() {
+                try {
+                    const res = await apiFetch("/api/pets");
+                    const pets = res.pets || [];
+                    if (!pets.length) {
+                        petsList.innerHTML = '<div class="empty-state">No pets saved yet. Add your family\'s pets above or link an existing family pet below!</div>';
+                        return;
+                    }
+                    petsList.innerHTML = pets.map((p) => {
+                        const coList = (p.co_owners || [])
+                            .map((c) => `${escapeHtml(c.name)} (${escapeHtml(c.relationship_label)})`)
+                            .join(", ");
+                        return `
+                            <div class="item-card">
+                                <div>
+                                    <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
+                                        <h3 style="margin:0;">${escapeHtml(p.name)}</h3>
+                                        <div class="badge-row" style="margin:0;">
+                                            ${p.caretaker_label ? `<span class="badge badge-blue">${escapeHtml(p.caretaker_label)}</span>` : ""}
+                                            ${p.is_shared ? `<span class="badge">SHARED FAMILY PET</span>` : ""}
+                                        </div>
+                                    </div>
+                                    <p class="card-subtitle">${escapeHtml(p.species)}${p.breed ? " &bull; " + escapeHtml(p.breed) : ""}</p>
+                                    <p class="card-meta">
+                                        <strong>Family Share Code:</strong> <code>${escapeHtml(p.pet_code || "N/A")}</code><br>
+                                        ${!p.is_primary_owner ? `<strong>Primary Account:</strong> ${escapeHtml(p.primary_owner_name)} (${escapeHtml(p.primary_owner_email)})<br>` : ""}
+                                        ${coList ? `<strong>Shared With:</strong> ${coList}<br>` : ""}
+                                        ${p.age_years !== null ? `<strong>Age:</strong> ${p.age_years} yrs<br>` : ""}
+                                        ${p.weight_kg !== null ? `<strong>Weight:</strong> ${p.weight_kg} kg<br>` : ""}
+                                        ${p.medical_notes ? `<strong>Notes:</strong> ${escapeHtml(p.medical_notes)}` : ""}
+                                    </p>
+                                </div>
+                                <div class="card-actions">
+                                    <a class="btn-link" href="appointments.html?pet_id=${p.id}">Book Visit</a>
+                                    <a class="btn-secondary" href="records.html">Records Book</a>
+                                    ${p.is_primary_owner ? `<button type="button" class="btn-secondary" data-share-pet="${p.id}" data-share-name="${escapeHtml(p.name)}">Share with Family</button>` : ""}
+                                    <button type="button" class="btn-danger" data-delete-pet="${p.id}">${p.is_primary_owner ? "Remove" : "Unlink"}</button>
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    petsList.querySelectorAll("[data-share-pet]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            const email = window.prompt(
+                                `Enter the registered Tether email of the family member (e.g. Mom/Dad) to share ${btn.dataset.shareName}'s profile & medical records with:`
+                            );
+                            if (!email || !email.trim()) return;
+                            const rel = window.prompt("Relationship label (e.g. Mom, Dad, Child):", "Family Member") || "Family Member";
+                            hideBanner(petBanner);
+                            try {
+                                const r = await apiFetch(`/api/pets/${btn.dataset.sharePet}/share`, {
+                                    method: "POST",
+                                    body: { email: email.trim(), relationship_label: rel.trim() },
+                                });
+                                showBanner(petBanner, "success", escapeHtml(r.message));
+                                await loadPets();
+                            } catch (err) {
+                                showBanner(petBanner, "error", escapeHtml(err.message));
+                            }
+                        });
+                    });
+
+                    petsList.querySelectorAll("[data-delete-pet]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            await apiFetch(`/api/pets/${btn.dataset.deletePet}`, { method: "DELETE" });
+                            await loadPets();
+                        });
+                    });
+                } catch (err) {
+                    petsList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+                }
+            }
+
+            async function loadMyAppointments() {
+                try {
+                    const res = await apiFetch("/api/appointments");
+                    const appts = res.appointments || [];
+                    if (!appts.length) {
+                        myApptsList.innerHTML = '<div class="empty-state">No appointments yet. <a href="appointments.html">Book your first visit</a>.</div>';
+                        return;
+                    }
+                    myApptsList.innerHTML = appts.map((a) => {
+                        const prog = a.progress || {};
+                        const isFullyPaid = a.payment_status === "fully_paid";
+                        const isBookingPaid = a.payment_status === "booking_paid" || isFullyPaid;
+                        const petsLine = a.pets_summary || `${a.pet_name} (${a.pet_species}${a.pet_breed ? " • " + a.pet_breed : ""})`;
+                        return `
+                            <div class="item-card">
+                                <div>
+                                    <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                        <h3 style="margin:0;">${escapeHtml(a.reference_code)}</h3>
+                                        <div class="badge-row" style="margin:0;">
+                                            ${a.pets_count > 1 ? `<span class="badge badge-blue">${a.pets_count} PETS</span>` : ""}
+                                            <span class="badge ${isFullyPaid ? "" : isBookingPaid ? "badge-blue" : "badge-amber"}">${isFullyPaid ? "PAID IN FULL" : isBookingPaid ? "BOOKING PAID" : "AWAITING PAYMENT"}</span>
+                                        </div>
+                                    </div>
+                                    <p class="card-subtitle">${escapeHtml(formatServiceType(a.service_type))} &bull; ${escapeHtml(petsLine)}</p>
+                                    ${renderProgressStepper(prog)}
+                                    <p class="card-meta">
+                                        <strong>Vet:</strong> ${escapeHtml(a.vet_name)} (${escapeHtml(a.clinic_name)})<br>
+                                        <strong>Time:</strong> ${escapeHtml(formatDateTime(a.scheduled_at))}<br>
+                                        <strong>Paid:</strong> ${formatCurrency(a.amount_paid)} &bull; <strong>Balance Due:</strong> ${formatCurrency(a.balance_due)}
+                                        ${a.booking_receipt_number ? `<br><strong>Booking Receipt:</strong> <code>${escapeHtml(a.booking_receipt_number)}</code>` : ""}
+                                        ${a.full_receipt_number ? `<br><strong>Full Receipt:</strong> <code>${escapeHtml(a.full_receipt_number)}</code>` : ""}
+                                        ${isBookingPaid && a.meeting_url ? `<br><strong>Video Room:</strong> <a href="${escapeHtml(a.meeting_url)}" target="_blank">${escapeHtml(a.meeting_url)}</a>` : ""}
+                                    </p>
+                                </div>
+                                <div class="card-actions">
+                                    ${prog.booking_link_ready && a.booking_payment_url ? `
+                                        <button type="button" class="btn-link" style="background:#6d28d9;" data-pay-booking="${a.id}">Pay Booking Link (${formatCurrency(a.booking_fee)})</button>
+                                    ` : ""}
+                                    ${prog.full_link_ready && a.full_payment_url ? `
+                                        <button type="button" class="btn-link" style="background:#6d28d9;" data-pay-full="${a.id}">Pay Full Link (${formatCurrency(a.balance_due)})</button>
+                                    ` : ""}
+                                    ${a.booking_receipt_number ? `
+                                        <button type="button" class="btn-secondary" data-appt-id="${a.id}" data-dl-receipt="booking">Booking Receipt</button>
+                                    ` : ""}
+                                    ${isFullyPaid && a.full_receipt_number ? `
+                                        <button type="button" class="btn-link" data-appt-id="${a.id}" data-dl-receipt="full">Full Receipt</button>
+                                    ` : ""}
+                                    ${a.status !== "cancelled" && a.status !== "completed" ? `
+                                        <button type="button" class="btn-danger" data-cancel-id="${a.id}">Cancel</button>
+                                    ` : ""}
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    myApptsList.querySelectorAll("[data-pay-booking]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            btn.disabled = true;
+                            hideBanner(apptsBanner);
+                            try {
+                                const res = await apiFetch(`/api/appointments/${btn.dataset.payBooking}/pay-booking`, {
+                                    method: "POST",
+                                    body: { payment_method: "card" },
+                                });
+                                showBanner(apptsBanner, "success", escapeHtml(res.message));
+                                await loadMyAppointments();
+                            } catch (err) {
+                                showBanner(apptsBanner, "error", escapeHtml(err.message));
+                                btn.disabled = false;
+                            }
+                        });
+                    });
+
+                    myApptsList.querySelectorAll("[data-dl-receipt]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            try {
+                                await downloadReceipt(Number(btn.dataset.apptId), btn.dataset.dlReceipt, "html");
+                            } catch (err) {
+                                showBanner(apptsBanner, "error", escapeHtml(err.message));
+                            }
+                        });
+                    });
+
+                    myApptsList.querySelectorAll("[data-pay-full]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            btn.disabled = true;
+                            hideBanner(apptsBanner);
+                            try {
+                                const res = await apiFetch(`/api/appointments/${btn.dataset.payFull}/pay-full`, {
+                                    method: "POST",
+                                    body: { payment_method: "card" },
+                                });
+                                showBanner(apptsBanner, "success", escapeHtml(res.message));
+                                await loadMyAppointments();
+                            } catch (err) {
+                                showBanner(apptsBanner, "error", escapeHtml(err.message));
+                                btn.disabled = false;
+                            }
+                        });
+                    });
+
+                    myApptsList.querySelectorAll("[data-cancel-id]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            await apiFetch(`/api/appointments/${btn.dataset.cancelId}`, { method: "DELETE" });
+                            await loadMyAppointments();
+                        });
+                    });
+                } catch (err) {
+                    myApptsList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+                }
+            }
+
+            async function renderDashboard(user) {
+                authView.classList.add("hidden");
+                dashboardView.classList.remove("hidden");
+                profileGreeting.textContent = `Welcome, ${user.name}`;
+                profileDetails.textContent = `${user.email} • Role: ${user.role}`;
+
+                const hasOpsDashboard = ["admin", "clinic_manager", "finance_manager", "staff", "medical_supplier"].includes(user.role);
+                openAdminBtn.classList.toggle("hidden", !hasOpsDashboard);
+
+                await Promise.all([loadPets(), loadMyAppointments()]);
+            }
+
+            refreshSessionUser().then((user) => {
+                if (user) {
+                    renderDashboard(user);
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Pet Medical Records Book – view your pet's past interventions, ailments treated, age at visit, vaccines given, next vaccine schedule, and attending veterinarian.">
+    <title>Pet Medical Records Book - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html" class="active">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Pet Medical Records Book</h1>
+                <p>Complete clinical history for registered customers: past medical interventions, ailments treated, pet age at each visit, vaccines administered, upcoming vaccine schedules, and attending doctors with dates &amp; times.</p>
+            </div>
+
+            <!-- Sign-In Required Gate -->
+            <div id="records-gate" class="panel-card wide-form hidden" style="text-align:center;">
+                <h3>Sign In to Access Your Pet Medical Records Book</h3>
+                <p style="color:#444; max-width:560px; margin:0 auto 16px; line-height:1.6;">
+                    Medical records are private to registered Tether customers. Sign in to view or download your pet's complete intervention and vaccination history.
+                </p>
+                <div class="card-actions" style="justify-content:center;">
+                    <a class="btn-link" href="customer-login.html?next=records.html">Customer Sign In</a>
+                    <a class="btn-secondary" href="customer-login.html?tab=register&next=records.html">Create Account</a>
+                    <button type="button" id="demo-owner-btn" class="btn-secondary">Try Demo Customer (Jordan Carter)</button>
+                </div>
+                <div id="records-gate-banner" class="status-banner" role="status" aria-live="polite"></div>
+            </div>
+
+            <!-- Authenticated Records Book -->
+            <div id="records-workspace" class="hidden">
+                <!-- Upcoming Vaccine Schedule Highlight -->
+                <div id="vaccine-schedule-panel" class="panel-card hidden" style="border-left: 5px solid #2e8b57;">
+                    <h3>Upcoming &amp; Scheduled Vaccines</h3>
+                    <div id="vaccine-schedule-list" class="cards-grid"></div>
+                </div>
+
+                <!-- Filter & Download Bar -->
+                <div class="filter-bar">
+                    <input type="search" id="rec-search" placeholder="Search by pet, ailment, vaccine, or doctor..." aria-label="Search medical records">
+                    <div id="pet-filter-chips" class="chip-row"></div>
+                    <button type="button" id="rec-search-btn">Search</button>
+                    <button type="button" id="download-book-btn" class="btn-secondary">Download Records Book</button>
+                </div>
+
+                <div id="records-banner" class="status-banner" role="status" aria-live="polite"></div>
+                <div id="records-meta" style="margin-bottom:14px; font-weight:600; color:#243b2c;"></div>
+                <div id="records-list" class="cards-grid">
+                    <div class="empty-state">Loading your medical records book...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const {
+                apiFetch,
+                downloadRecordsBook,
+                setAuth,
+                escapeHtml,
+                showBanner,
+                hideBanner,
+                refreshSessionUser,
+                formatDateTime,
+            } = window.TetherApp;
+
+            const gate = document.getElementById("records-gate");
+            const gateBanner = document.getElementById("records-gate-banner");
+            const demoOwnerBtn = document.getElementById("demo-owner-btn");
+            const workspace = document.getElementById("records-workspace");
+
+            const vaxPanel = document.getElementById("vaccine-schedule-panel");
+            const vaxList = document.getElementById("vaccine-schedule-list");
+            const searchInput = document.getElementById("rec-search");
+            const searchBtn = document.getElementById("rec-search-btn");
+            const downloadBtn = document.getElementById("download-book-btn");
+            const petChips = document.getElementById("pet-filter-chips");
+            const banner = document.getElementById("records-banner");
+            const metaEl = document.getElementById("records-meta");
+            const listEl = document.getElementById("records-list");
+
+            let selectedPet = "";
+            let knownPets = [];
+
+            function vaxStatusBadge(status) {
+                if (status === "overdue") return '<span class="badge badge-red">OVERDUE</span>';
+                if (status === "due_soon") return '<span class="badge badge-amber">DUE WITHIN 30 DAYS</span>';
+                if (status === "upcoming") return '<span class="badge">UPCOMING</span>';
+                return '<span class="badge badge-gray">NONE SCHEDULED</span>';
+            }
+
+            function renderPetChips(records) {
+                if (!knownPets.length) {
+                    const seen = new Set();
+                    records.forEach((r) => seen.add(r.pet_name));
+                    knownPets = Array.from(seen).sort();
+                }
+                if (knownPets.length <= 1) {
+                    petChips.innerHTML = "";
+                    return;
+                }
+                const chips = ['<button type="button" class="chip-btn ' + (selectedPet === "" ? "active" : "") + '" data-pet="">All Pets</button>']
+                    .concat(
+                        knownPets.map((name) =>
+                            `<button type="button" class="chip-btn ${selectedPet === name ? "active" : ""}" data-pet="${escapeHtml(name)}">${escapeHtml(name)}</button>`
+                        )
+                    );
+                petChips.innerHTML = chips.join("");
+                petChips.querySelectorAll("button[data-pet]").forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        selectedPet = btn.dataset.pet;
+                        loadRecords();
+                    });
+                });
+            }
+
+            function renderVaccineSchedule(records) {
+                const scheduled = records.filter((r) => r.next_vaccine_date);
+                if (!scheduled.length) {
+                    vaxPanel.classList.add("hidden");
+                    return;
+                }
+                vaxPanel.classList.remove("hidden");
+                vaxList.innerHTML = scheduled.map((r) => `
+                    <div class="item-card" style="padding:14px;">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <strong style="color:#1f6940;">${escapeHtml(r.pet_name)} (${escapeHtml(r.pet_species)})</strong>
+                                ${vaxStatusBadge(r.vaccine_status)}
+                            </div>
+                            <p class="card-meta" style="margin-bottom:0;">
+                                <strong>Next Due Date:</strong> ${escapeHtml(r.next_vaccine_date)}<br>
+                                <strong>Planned Vaccine:</strong> ${escapeHtml(r.next_vaccine_notes || "Follow-up booster")}<br>
+                                <strong>Doctor:</strong> ${escapeHtml(r.doctor_name)}
+                            </p>
+                        </div>
+                    </div>
+                `).join("");
+            }
+
+            async function loadRecords() {
+                hideBanner(banner);
+                const params = new URLSearchParams();
+                if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+                if (selectedPet) params.set("pet_name", selectedPet);
+
+                try {
+                    const data = await apiFetch(`/api/records?${params.toString()}`);
+                    const records = data.records || [];
+                    renderPetChips(records);
+                    if (!searchInput.value.trim() && !selectedPet) {
+                        renderVaccineSchedule(records);
+                    }
+
+                    metaEl.textContent = `Showing ${records.length} medical record${records.length === 1 ? "" : "s"}${selectedPet ? " for " + selectedPet : ""}`;
+
+                    if (!records.length) {
+                        listEl.innerHTML = '<div class="empty-state">No medical records found yet. Once a veterinarian logs an intervention for your pet, it will appear in your records book here.</div>';
+                        return;
+                    }
+
+                    listEl.innerHTML = records.map((r) => `
+                        <article class="item-card" style="border-left: 5px solid #2e8b57;">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                    <h3 style="margin:0;">${escapeHtml(r.pet_name)} (${escapeHtml(r.pet_species)}${r.pet_breed ? " &bull; " + escapeHtml(r.pet_breed) : ""})</h3>
+                                    <div class="badge-row" style="margin:0;">
+                                        <span class="badge badge-gray">${escapeHtml(r.record_code)}</span>
+                                    </div>
+                                </div>
+                                <p class="card-subtitle">
+                                    Age at Visit: <strong>${escapeHtml(r.pet_age_at_visit)}</strong> &bull;
+                                    Visited: <strong>${escapeHtml(formatDateTime(r.visit_datetime))}</strong>
+                                </p>
+                                <div class="card-meta">
+                                    <p style="margin:6px 0; text-align:left;"><strong>Ailment Treated:</strong> ${escapeHtml(r.ailment)}</p>
+                                    <p style="margin:6px 0; text-align:left;"><strong>Medical Intervention:</strong> ${escapeHtml(r.intervention)}</p>
+                                    <p style="margin:6px 0; text-align:left;"><strong>Vaccines Given:</strong> ${escapeHtml(r.vaccines_given || "None administered")}</p>
+                                    <p style="margin:6px 0; text-align:left;">
+                                        <strong>Next Vaccine Schedule:</strong>
+                                        ${r.next_vaccine_date ? `<strong>${escapeHtml(r.next_vaccine_date)}</strong>` : "Not scheduled"}
+                                        ${r.next_vaccine_notes ? ` &mdash; ${escapeHtml(r.next_vaccine_notes)}` : ""}
+                                        <span style="margin-left:6px;">${vaxStatusBadge(r.vaccine_status)}</span>
+                                    </p>
+                                    <p style="margin:8px 0 0; text-align:left; color:#1f6940;">
+                                        <strong>Doctor Who Served:</strong> ${escapeHtml(r.doctor_name)}
+                                        ${r.clinic_name ? ` (${escapeHtml(r.clinic_name)})` : ""}
+                                    </p>
+                                </div>
+                            </div>
+                        </article>
+                    `).join("");
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                    listEl.innerHTML = '<div class="empty-state">Unable to load medical records.</div>';
+                }
+            }
+
+            searchBtn.addEventListener("click", loadRecords);
+            searchInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") loadRecords();
+            });
+
+            downloadBtn.addEventListener("click", async () => {
+                hideBanner(banner);
+                try {
+                    await downloadRecordsBook(selectedPet);
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+
+            demoOwnerBtn.addEventListener("click", async () => {
+                hideBanner(gateBanner);
+                demoOwnerBtn.disabled = true;
+                try {
+                    const res = await apiFetch("/api/auth/login", {
+                        method: "POST",
+                        body: { email: "owner@tether.vet", password: "TetherOwner123!" },
+                    });
+                    setAuth(res.token, res.user);
+                    gate.classList.add("hidden");
+                    workspace.classList.remove("hidden");
+                    knownPets = [];
+                    await loadRecords();
+                } catch (err) {
+                    showBanner(gateBanner, "error", escapeHtml(err.message));
+                    demoOwnerBtn.disabled = false;
+                }
+            });
+
+            refreshSessionUser().then((user) => {
+                if (!user) {
+                    gate.classList.remove("hidden");
+                    workspace.classList.add("hidden");
+                    return;
+                }
+                gate.classList.add("hidden");
+                workspace.classList.remove("hidden");
+                loadRecords();
+            });
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Book veterinary appointments, telemedicine consultations, or home visits for one or multiple family pets with Tether.">
+    <title>Book Appointment - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .pet-checklist-box {
+            background: var(--brand-sage-soft);
+            border: 1.5px solid var(--brand-border);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+        }
+        .pet-check-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .pet-check-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: #ffffff;
+            border: 1.5px solid var(--brand-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            margin-top: 0;
+            font-weight: normal;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .pet-check-card.checked {
+            border-color: var(--brand-primary);
+            background: #eef8f5;
+        }
+        .pet-check-card input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            margin: 2px 0 0;
+            flex-shrink: 0;
+        }
+        .extra-pet-row {
+            background: #f8fbfa;
+            border: 1px dashed var(--brand-border);
+            border-radius: 8px;
+            padding: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html" class="active">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Book a Veterinary Appointment</h1>
+                <p>Reserve an in-clinic visit, telemedicine consultation, or home visit for one pet or multiple family pets (Dad's, Mom's &amp; Child's pets) under a single booking.</p>
+            </div>
+
+            <!-- Sign-In Enforcement Gate -->
+            <div id="signin-gate" class="panel-card wide-form hidden" style="text-align:center;">
+                <h3>Sign In Required to Book</h3>
+                <p style="color:#48615b; max-width:560px; margin:0 auto 18px; line-height:1.6;">
+                    To protect your pet's medical records, reserve your time slot, and generate downloadable booking fee and full payment receipts, please sign in or create a free Tether account first.
+                </p>
+                <div class="card-actions" style="justify-content:center;">
+                    <a class="btn-link" href="customer-login.html?next=appointments.html">Customer Sign In</a>
+                    <a class="btn-secondary" href="customer-login.html?tab=register&next=appointments.html">Create Free Account</a>
+                </div>
+            </div>
+
+            <!-- Authenticated Booking Flow -->
+            <div id="booking-workspace" class="hidden">
+                <div class="panel-card wide-form">
+                    <h3>1. Choose Service Type</h3>
+                    <div class="service-tabs" role="tablist" aria-label="Appointment service type">
+                        <button type="button" class="service-tab active" data-service="in_clinic">
+                            In-Clinic Visit
+                            <small>Visit a local veterinary clinic</small>
+                        </button>
+                        <button type="button" class="service-tab" data-service="telemedicine">
+                            Telemedicine Video
+                            <small>Virtual vet room link included</small>
+                        </button>
+                        <button type="button" class="service-tab" data-service="home_visit">
+                            Home Visit
+                            <small>Mobile vet comes to your home</small>
+                        </button>
+                    </div>
+
+                    <h3>2. Appointment, Family Pets &amp; Booking Fee Details</h3>
+                    <form id="booking-form" style="max-width:100%; margin:0; padding:0; background:transparent; box-shadow:none; border:none;">
+                        <div class="form-grid">
+                            <div class="form-field full-width">
+                                <label for="booking-vet">Preferred Veterinarian (Clinic Manager will confirm or assign your doctor)</label>
+                                <select id="booking-vet" required>
+                                    <option value="">Loading available veterinarians...</option>
+                                </select>
+                            </div>
+
+                            <!-- Multi-Pet Selector for Saved & Shared Family Pets -->
+                            <div class="form-field full-width hidden" id="saved-pet-wrapper">
+                                <div class="pet-checklist-box">
+                                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                        <strong>Select Your Saved &amp; Family Pets (Check 1 or Multiple Pets)</strong>
+                                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                            <button type="button" id="select-all-pets-btn" class="btn-secondary" style="padding:5px 10px; font-size:0.82em;">Select All Pets</button>
+                                            <button type="button" id="clear-pets-btn" class="btn-secondary" style="padding:5px 10px; font-size:0.82em;">Enter Manually</button>
+                                        </div>
+                                    </div>
+                                    <div id="saved-pets-checklist" class="pet-check-grid"></div>
+                                    <small id="selected-pets-hint" style="display:block; margin-top:8px; color:#48615b;"></small>
+                                </div>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="booking-date">Preferred Date &amp; Time</label>
+                                <input type="datetime-local" id="booking-date" required>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="payment-method">Payment Method (for Booking Fee)</label>
+                                <select id="payment-method" required>
+                                    <option value="card">Credit / Debit Card</option>
+                                    <option value="mpesa">Mobile Money (M-Pesa)</option>
+                                    <option value="bank_transfer">Bank Transfer</option>
+                                    <option value="cash">Cash at Clinic</option>
+                                </select>
+                            </div>
+
+                            <div class="form-field">
+                                <label for="owner-name">Your Full Name</label>
+                                <input type="text" id="owner-name" required placeholder="Alex Rivera">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="owner-email">Your Email</label>
+                                <input type="email" id="owner-email" required placeholder="alex@example.com">
+                            </div>
+
+                            <div class="form-field">
+                                <label for="owner-phone">Phone Number</label>
+                                <input type="tel" id="owner-phone" required placeholder="(123) 555-0190">
+                            </div>
+
+                            <!-- Primary Pet Fields (Auto-filled from selected pet or editable for manual entry) -->
+                            <div class="form-field" id="primary-pet-name-wrap">
+                                <label for="pet-name">Pet's Name</label>
+                                <input type="text" id="pet-name" required placeholder="Rex">
+                            </div>
+
+                            <div class="form-field" id="primary-pet-species-wrap">
+                                <label for="pet-species">Pet Species</label>
+                                <select id="pet-species" required>
+                                    <option value="Dog">Dog</option>
+                                    <option value="Cat">Cat</option>
+                                    <option value="Bird">Bird</option>
+                                    <option value="Rabbit">Rabbit</option>
+                                    <option value="Reptile">Reptile</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <div class="form-field" id="primary-pet-breed-wrap">
+                                <label for="pet-breed">Pet Breed</label>
+                                <select id="pet-breed" data-breed-for="pet-species">
+                                    <option value="">Loading breeds...</option>
+                                </select>
+                            </div>
+
+                            <!-- Add Extra Pets Inline (e.g. Mom's Pet / Child's Pet not yet saved) -->
+                            <div class="form-field full-width">
+                                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                    <span style="font-size:0.9em; color:#48615b;">Booking for another family pet not yet saved?</span>
+                                    <button type="button" id="add-extra-pet-btn" class="btn-secondary" style="padding:7px 14px; font-size:0.86em;">
+                                        + Add Another Pet to This Booking
+                                    </button>
+                                </div>
+                                <div id="extra-pets-container"></div>
+                            </div>
+
+                            <div class="form-field full-width hidden" id="address-wrapper">
+                                <label for="visit-address">Home Visit Street Address</label>
+                                <input type="text" id="visit-address" placeholder="123 Pet Lane, Apt 4B, Vet City">
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label for="booking-reason">Reason for Visit</label>
+                                <input type="text" id="booking-reason" required placeholder="e.g. Family wellness checkup, annual vaccinations">
+                            </div>
+
+                            <div class="form-field full-width">
+                                <label for="booking-notes">Additional Notes (optional)</label>
+                                <textarea id="booking-notes" rows="3" placeholder="Allergies, temperament notes, or symptoms per pet..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Live Fee Summary -->
+                        <div id="fee-summary" style="margin-top:18px; padding:16px; border-radius:10px; background:#f2f8f6; border:1.5px solid #0f5c52;">
+                            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                                <span><strong>Pets Included in Booking:</strong></span>
+                                <strong id="quote-pets-count" style="color:#0f5c52;">1 pet</strong>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                                <span><strong>Booking Reservation Fee (Paid Now):</strong></span>
+                                <strong id="quote-booking-fee" style="color:#0f5c52;">$15.00</strong>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; margin-bottom:6px; color:#48615b;">
+                                <span id="quote-consult-label">Vet Consultation Fee (Balance Payable Later):</span>
+                                <span id="quote-consult-fee">$55.00</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; border-top:1px solid #cde2dc; padding-top:8px; font-weight:bold;">
+                                <span>Total Appointment Cost:</span>
+                                <span id="quote-total">$70.00</span>
+                            </div>
+                            <small style="display:block; color:#48615b; margin-top:6px;">
+                                <strong>How payment works:</strong> Submit your booking request now (no charge yet). First, the <strong>Clinic Manager</strong> assigns your veterinarian. Next, the <strong>Finance Manager</strong> confirms your booking and sends your secure payment link. Your payment link and downloadable receipts will appear under <strong>Your Bookings &amp; Live Progress</strong> below as soon as Finance sends them.
+                            </small>
+                        </div>
+
+                        <button type="submit" id="booking-submit-btn">Submit Booking Request</button>
+                        <div id="booking-status" class="status-banner" role="status" aria-live="polite"></div>
+                    </form>
+                </div>
+
+                <!-- Signed-in User's Appointments, Live Progress & Finance-Gated Payment Links -->
+                <div class="panel-card wide-form">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                        <h3 style="margin:0;">Your Bookings, Live Progress &amp; Payment Links</h3>
+                        <button type="button" id="refresh-bookings-btn" class="btn-secondary" style="padding:7px 14px; font-size:0.86em;">Refresh Progress</button>
+                    </div>
+                    <div id="my-bookings-banner" class="status-banner" role="status" aria-live="polite"></div>
+                    <div id="my-bookings-list">
+                        <div class="empty-state">Loading your bookings...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const {
+                apiFetch,
+                downloadReceipt,
+                renderProgressStepper,
+                bindSpeciesBreedDropdown,
+                setBreedValue,
+                getSelectedBreed,
+                escapeHtml,
+                showBanner,
+                hideBanner,
+                refreshSessionUser,
+                formatCurrency,
+                formatDateTime,
+                formatServiceType,
+            } = window.TetherApp;
+
+            const signinGate = document.getElementById("signin-gate");
+            const workspace = document.getElementById("booking-workspace");
+
+            const serviceTabs = document.querySelectorAll(".service-tab");
+            const vetSelect = document.getElementById("booking-vet");
+            const addressWrapper = document.getElementById("address-wrapper");
+            const addressInput = document.getElementById("visit-address");
+            const savedPetWrapper = document.getElementById("saved-pet-wrapper");
+            const savedPetsChecklist = document.getElementById("saved-pets-checklist");
+            const selectedPetsHint = document.getElementById("selected-pets-hint");
+            const selectAllPetsBtn = document.getElementById("select-all-pets-btn");
+            const clearPetsBtn = document.getElementById("clear-pets-btn");
+
+            const primaryPetNameWrap = document.getElementById("primary-pet-name-wrap");
+            const primaryPetSpeciesWrap = document.getElementById("primary-pet-species-wrap");
+            const primaryPetBreedWrap = document.getElementById("primary-pet-breed-wrap");
+            const extraPetsContainer = document.getElementById("extra-pets-container");
+            const addExtraPetBtn = document.getElementById("add-extra-pet-btn");
+
+            const dateInput = document.getElementById("booking-date");
+            const paymentMethodSelect = document.getElementById("payment-method");
+            const ownerName = document.getElementById("owner-name");
+            const ownerEmail = document.getElementById("owner-email");
+            const ownerPhone = document.getElementById("owner-phone");
+            const petName = document.getElementById("pet-name");
+            const petSpecies = document.getElementById("pet-species");
+            const petBreed = document.getElementById("pet-breed");
+            const bookingReason = document.getElementById("booking-reason");
+            const bookingNotes = document.getElementById("booking-notes");
+            const bookingForm = document.getElementById("booking-form");
+            const bookingStatus = document.getElementById("booking-status");
+            const submitBtn = document.getElementById("booking-submit-btn");
+            const refreshBookingsBtn = document.getElementById("refresh-bookings-btn");
+
+            const quotePetsCountEl = document.getElementById("quote-pets-count");
+            const quoteBookingEl = document.getElementById("quote-booking-fee");
+            const quoteConsultLabel = document.getElementById("quote-consult-label");
+            const quoteConsultEl = document.getElementById("quote-consult-fee");
+            const quoteTotalEl = document.getElementById("quote-total");
+
+            const myBookingsBanner = document.getElementById("my-bookings-banner");
+            const myBookingsList = document.getElementById("my-bookings-list");
+
+            const params = new URLSearchParams(window.location.search);
+            const preselectedVetId = params.get("vet_id") || "";
+            const preselectedPetId = params.get("pet_id") || "";
+            let currentService = ["in_clinic", "telemedicine", "home_visit"].includes(params.get("service"))
+                ? params.get("service")
+                : "in_clinic";
+            let allVets = [];
+            let savedPets = [];
+            let selectedSavedPetIds = new Set();
+            let bookingFeeAmount = 15.0;
+            let extraPetCounter = 0;
+
+            const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000);
+            tomorrow.setHours(10, 0, 0, 0);
+            const pad = (n) => String(n).padStart(2, "0");
+            dateInput.value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}T${pad(tomorrow.getHours())}:00`;
+
+            function getExtraManualPets() {
+                const rows = Array.from(extraPetsContainer.querySelectorAll(".extra-pet-row"));
+                return rows.map((row) => ({
+                    name: row.querySelector(".extra-pet-name").value.trim(),
+                    species: row.querySelector(".extra-pet-species").value,
+                    breed: getSelectedBreed(row.querySelector(".extra-pet-breed")),
+                    caretaker_label: row.querySelector(".extra-pet-label").value.trim(),
+                }));
+            }
+
+            function getActivePetsCount() {
+                const extraRowsCount = extraPetsContainer.querySelectorAll(".extra-pet-row").length;
+                if (selectedSavedPetIds.size > 0) {
+                    return selectedSavedPetIds.size + extraRowsCount;
+                }
+                return 1 + extraRowsCount;
+            }
+
+            function updateFeeQuote() {
+                const selectedVet = allVets.find((v) => String(v.id) === String(vetSelect.value));
+                const perPetFee = selectedVet ? Number(selectedVet.consultation_fee) : 0;
+                const count = getActivePetsCount();
+                const consultTotal = perPetFee * count;
+                const total = bookingFeeAmount + consultTotal;
+
+                quotePetsCountEl.textContent = `${count} pet${count === 1 ? "" : "s"}`;
+                quoteBookingEl.textContent = formatCurrency(bookingFeeAmount);
+                quoteConsultLabel.textContent =
+                    count > 1
+                        ? `Vet Consultation Fee (${count} pets × ${formatCurrency(perPetFee)}):`
+                        : "Vet Consultation Fee (Balance Payable Later):";
+                quoteConsultEl.textContent = formatCurrency(consultTotal);
+                quoteTotalEl.textContent = formatCurrency(total);
+                submitBtn.textContent = `Submit Booking Request (${count} pet${count === 1 ? "" : "s"})`;
+            }
+
+            async function syncPetSelectionUI() {
+                // Highlight checked cards
+                savedPetsChecklist.querySelectorAll(".pet-check-card").forEach((card) => {
+                    const pid = Number(card.dataset.petId);
+                    const checked = selectedSavedPetIds.has(pid);
+                    card.classList.toggle("checked", checked);
+                    const cb = card.querySelector('input[type="checkbox"]');
+                    if (cb) cb.checked = checked;
+                });
+
+                const count = selectedSavedPetIds.size;
+                if (count === 1) {
+                    const onlyId = Array.from(selectedSavedPetIds)[0];
+                    const pet = savedPets.find((p) => p.id === onlyId);
+                    primaryPetNameWrap.classList.remove("hidden");
+                    primaryPetSpeciesWrap.classList.remove("hidden");
+                    primaryPetBreedWrap.classList.remove("hidden");
+                    petName.required = true;
+                    if (pet) {
+                        petName.value = pet.name;
+                        await setBreedValue(petSpecies, petBreed, pet.species, pet.breed || "");
+                        selectedPetsHint.textContent = `Auto-filled from saved pet: ${pet.name}${pet.breed ? " (" + pet.breed + ")" : ""}. Check additional pets above to book for multiple family pets at once!`;
+                    }
+                } else if (count > 1) {
+                    // Hide single manual fields so user clearly sees multi-pet selection
+                    primaryPetNameWrap.classList.add("hidden");
+                    primaryPetSpeciesWrap.classList.add("hidden");
+                    primaryPetBreedWrap.classList.add("hidden");
+                    petName.required = false;
+                    const names = savedPets
+                        .filter((p) => selectedSavedPetIds.has(p.id))
+                        .map((p) => (p.caretaker_label ? `${p.name} (${p.caretaker_label})` : p.name));
+                    selectedPetsHint.textContent = `Multi-pet booking active for ${count} pets: ${names.join(", ")}.`;
+                } else {
+                    primaryPetNameWrap.classList.remove("hidden");
+                    primaryPetSpeciesWrap.classList.remove("hidden");
+                    primaryPetBreedWrap.classList.remove("hidden");
+                    petName.required = true;
+                    selectedPetsHint.textContent = "Manual pet entry mode — enter pet details below or check saved pets above.";
+                }
+                updateFeeQuote();
+            }
+
+            function renderSavedPetsChecklist() {
+                if (!savedPets.length) {
+                    savedPetWrapper.classList.add("hidden");
+                    return;
+                }
+                savedPetWrapper.classList.remove("hidden");
+                savedPetsChecklist.innerHTML = savedPets.map((p) => `
+                    <label class="pet-check-card" data-pet-id="${p.id}">
+                        <input type="checkbox" value="${p.id}">
+                        <div>
+                            <strong>${escapeHtml(p.name)}</strong>
+                            ${p.caretaker_label ? `<span class="badge badge-blue" style="margin-left:4px;">${escapeHtml(p.caretaker_label)}</span>` : ""}
+                            ${p.is_shared ? `<span class="badge" style="margin-left:4px;">Shared</span>` : ""}
+                            <div style="font-size:0.84em; color:#48615b; margin-top:2px;">
+                                ${escapeHtml(p.species)}${p.breed ? " &bull; " + escapeHtml(p.breed) : ""}
+                            </div>
+                        </div>
+                    </label>
+                `).join("");
+
+                savedPetsChecklist.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+                    cb.addEventListener("change", () => {
+                        const pid = Number(cb.value);
+                        if (cb.checked) {
+                            selectedSavedPetIds.add(pid);
+                        } else {
+                            selectedSavedPetIds.delete(pid);
+                        }
+                        syncPetSelectionUI();
+                    });
+                });
+            }
+
+            selectAllPetsBtn.addEventListener("click", () => {
+                savedPets.forEach((p) => selectedSavedPetIds.add(p.id));
+                syncPetSelectionUI();
+            });
+
+            clearPetsBtn.addEventListener("click", () => {
+                selectedSavedPetIds.clear();
+                petName.value = "";
+                syncPetSelectionUI();
+            });
+
+            addExtraPetBtn.addEventListener("click", async () => {
+                extraPetCounter += 1;
+                const rowId = `extra-pet-${extraPetCounter}`;
+                const spId = `${rowId}-species`;
+                const brId = `${rowId}-breed`;
+                const div = document.createElement("div");
+                div.className = "extra-pet-row";
+                div.innerHTML = `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <strong style="color:#0f5c52;">Additional Family Pet</strong>
+                        <button type="button" class="btn-danger remove-extra-pet" style="padding:4px 10px; font-size:0.8em;">Remove</button>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label>Pet Name</label>
+                            <input type="text" class="extra-pet-name" required placeholder="e.g. Tweety">
+                        </div>
+                        <div class="form-field">
+                            <label>Family Member Label</label>
+                            <input type="text" class="extra-pet-label" placeholder="e.g. Mom's Pet / Child's Pet">
+                        </div>
+                        <div class="form-field">
+                            <label>Species</label>
+                            <select id="${spId}" class="extra-pet-species">
+                                <option value="Dog">Dog</option>
+                                <option value="Cat">Cat</option>
+                                <option value="Bird">Bird</option>
+                                <option value="Rabbit">Rabbit</option>
+                                <option value="Reptile">Reptile</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label>Breed</label>
+                            <select id="${brId}" class="extra-pet-breed">
+                                <option value="">Loading breeds...</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+                extraPetsContainer.appendChild(div);
+                div.querySelector(".remove-extra-pet").addEventListener("click", () => {
+                    div.remove();
+                    updateFeeQuote();
+                });
+                await bindSpeciesBreedDropdown(document.getElementById(spId), document.getElementById(brId));
+                updateFeeQuote();
+            });
+
+            function setServiceType(type) {
+                currentService = type;
+                serviceTabs.forEach((tab) => {
+                    tab.classList.toggle("active", tab.dataset.service === type);
+                });
+                const isHome = type === "home_visit";
+                addressWrapper.classList.toggle("hidden", !isHome);
+                addressInput.required = isHome;
+                renderVetOptions();
+            }
+
+            serviceTabs.forEach((tab) => {
+                tab.addEventListener("click", () => setServiceType(tab.dataset.service));
+            });
+
+            vetSelect.addEventListener("change", updateFeeQuote);
+
+            function renderVetOptions() {
+                const eligible = allVets.filter((v) => {
+                    if (!v.is_available) return false;
+                    if (currentService === "telemedicine") return v.offers_telemedicine;
+                    if (currentService === "home_visit") return v.offers_home_visits;
+                    return true;
+                });
+
+                if (eligible.length === 0) {
+                    vetSelect.innerHTML = '<option value="">No veterinarians currently offer this service type</option>';
+                    updateFeeQuote();
+                    return;
+                }
+
+                const prevVal = vetSelect.value || preselectedVetId;
+                vetSelect.innerHTML = eligible.map((v) =>
+                    `<option value="${v.id}">${escapeHtml(v.name)} — ${escapeHtml(v.clinic_name)} (${escapeHtml(v.specialty)}, Consult ${formatCurrency(v.consultation_fee)}/pet)</option>`
+                ).join("");
+
+                if (prevVal && eligible.some((v) => String(v.id) === String(prevVal))) {
+                    vetSelect.value = String(prevVal);
+                }
+                updateFeeQuote();
+            }
+
+            function bindReceiptAndPayButtons(container) {
+                container.querySelectorAll("[data-dl-receipt]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const apptId = Number(btn.dataset.apptId);
+                        const rtype = btn.dataset.dlReceipt;
+                        const fmt = btn.dataset.fmt || "html";
+                        try {
+                            await downloadReceipt(apptId, rtype, fmt);
+                        } catch (err) {
+                            showBanner(myBookingsBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                container.querySelectorAll("[data-pay-booking]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const apptId = Number(btn.dataset.payBooking);
+                        btn.disabled = true;
+                        hideBanner(myBookingsBanner);
+                        try {
+                            const res = await apiFetch(`/api/appointments/${apptId}/pay-booking`, {
+                                method: "POST",
+                                body: { payment_method: paymentMethodSelect.value || "card" },
+                            });
+                            showBanner(
+                                myBookingsBanner,
+                                "success",
+                                `${escapeHtml(res.message)} Booking Receipt: <strong>${escapeHtml(res.appointment.booking_receipt_number)}</strong>`
+                            );
+                            await loadMyBookings();
+                        } catch (err) {
+                            showBanner(myBookingsBanner, "error", escapeHtml(err.message));
+                            btn.disabled = false;
+                        }
+                    });
+                });
+
+                container.querySelectorAll("[data-pay-full]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const apptId = Number(btn.dataset.payFull);
+                        btn.disabled = true;
+                        hideBanner(myBookingsBanner);
+                        try {
+                            const res = await apiFetch(`/api/appointments/${apptId}/pay-full`, {
+                                method: "POST",
+                                body: { payment_method: paymentMethodSelect.value || "card" },
+                            });
+                            showBanner(
+                                myBookingsBanner,
+                                "success",
+                                `${escapeHtml(res.message)} Full Receipt: <strong>${escapeHtml(res.appointment.full_receipt_number)}</strong>`
+                            );
+                            await loadMyBookings();
+                        } catch (err) {
+                            showBanner(myBookingsBanner, "error", escapeHtml(err.message));
+                            btn.disabled = false;
+                        }
+                    });
+                });
+
+                container.querySelectorAll("[data-cancel-appt]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const apptId = Number(btn.dataset.cancelAppt);
+                        btn.disabled = true;
+                        try {
+                            await apiFetch(`/api/appointments/${apptId}`, { method: "DELETE" });
+                            showBanner(myBookingsBanner, "info", "Appointment cancelled.");
+                            await loadMyBookings();
+                        } catch (err) {
+                            showBanner(myBookingsBanner, "error", escapeHtml(err.message));
+                            btn.disabled = false;
+                        }
+                    });
+                });
+            }
+
+            refreshBookingsBtn.addEventListener("click", () => {
+                hideBanner(myBookingsBanner);
+                loadMyBookings();
+            });
+
+            async function loadMyBookings() {
+                try {
+                    const res = await apiFetch("/api/appointments");
+                    const appts = res.appointments || [];
+                    if (!appts.length) {
+                        myBookingsList.innerHTML = '<div class="empty-state">You have no appointments yet. Submit your first booking request above!</div>';
+                        return;
+                    }
+
+                    myBookingsList.innerHTML = appts.map((a) => {
+                        const prog = a.progress || {};
+                        const isBookingPaid = a.payment_status === "booking_paid" || a.payment_status === "fully_paid";
+                        const isFullyPaid = a.payment_status === "fully_paid";
+                        const payBadge = isFullyPaid
+                            ? '<span class="badge">PAID IN FULL</span>'
+                            : isBookingPaid
+                                ? '<span class="badge badge-blue">BOOKING FEE PAID</span>'
+                                : '<span class="badge badge-amber">AWAITING PAYMENT</span>';
+                        const petsLine = a.pets_summary || `${a.pet_name} (${a.pet_species}${a.pet_breed ? " • " + a.pet_breed : ""})`;
+
+                        // Payment link callout ONLY rendered after Finance Manager sends it!
+                        let financeLinkBox = "";
+                        if (prog.booking_link_ready && a.booking_payment_url) {
+                            financeLinkBox = `
+                                <div class="payment-link-callout">
+                                    <strong>Finance Payment Link Ready (Booking Fee):</strong><br>
+                                    Your Finance Manager has approved this booking and sent your payment link: <code>${escapeHtml(a.booking_payment_url)}</code>
+                                    <div style="margin-top:8px;">
+                                        <button type="button" class="btn-link" style="background:#6d28d9;" data-pay-booking="${a.id}">
+                                            Open Payment Link &amp; Pay Booking Fee (${formatCurrency(a.booking_fee)})
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        } else if (prog.full_link_ready && a.full_payment_url) {
+                            financeLinkBox = `
+                                <div class="payment-link-callout">
+                                    <strong>Finance Payment Link Ready (Full Consultation Balance):</strong><br>
+                                    Your Finance Manager has sent your full balance payment link: <code>${escapeHtml(a.full_payment_url)}</code>
+                                    <div style="margin-top:8px;">
+                                        <button type="button" class="btn-link" style="background:#6d28d9;" data-pay-full="${a.id}">
+                                            Open Payment Link &amp; Pay Full Balance (${formatCurrency(a.balance_due)})
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+
+                        return `
+                            <div class="item-card" style="margin-top:14px;">
+                                <div>
+                                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                                        <h3 style="margin:0;">${escapeHtml(a.reference_code)} &mdash; ${escapeHtml(a.pet_name)}</h3>
+                                        <div class="badge-row" style="margin:0;">
+                                            ${a.pets_count > 1 ? `<span class="badge badge-blue">${a.pets_count} PETS</span>` : ""}
+                                            ${payBadge}
+                                        </div>
+                                    </div>
+                                    ${renderProgressStepper(prog)}
+                                    ${financeLinkBox}
+                                    <p class="card-meta">
+                                        <strong>Pets:</strong> ${escapeHtml(petsLine)}<br>
+                                        <strong>Service:</strong> ${escapeHtml(formatServiceType(a.service_type))} &bull;
+                                        <strong>Doctor:</strong> ${escapeHtml(a.vet_name)} (${escapeHtml(a.clinic_name)})
+                                        ${a.doctor_assigned_at ? ' <span class="badge">Doctor Assigned</span>' : ' <em>(Pending Clinic Manager confirmation)</em>'}<br>
+                                        <strong>Scheduled:</strong> ${escapeHtml(formatDateTime(a.scheduled_at))}<br>
+                                        <strong>Fees:</strong> Booking Fee ${formatCurrency(a.booking_fee)} | Consultation ${formatCurrency(a.consultation_fee)} |
+                                        <strong>Paid:</strong> ${formatCurrency(a.amount_paid)} |
+                                        <strong>Balance Due:</strong> ${formatCurrency(a.balance_due)}
+                                        ${a.booking_receipt_number ? `<br><strong>Booking Receipt #:</strong> <code>${escapeHtml(a.booking_receipt_number)}</code>` : ""}
+                                        ${a.full_receipt_number ? ` &bull; <strong>Full Receipt #:</strong> <code>${escapeHtml(a.full_receipt_number)}</code>` : ""}
+                                        ${isBookingPaid && a.meeting_url ? `<br><strong>Video Room:</strong> <a href="${escapeHtml(a.meeting_url)}" target="_blank">${escapeHtml(a.meeting_url)}</a>` : ""}
+                                        ${a.visit_address ? `<br><strong>Address:</strong> ${escapeHtml(a.visit_address)}` : ""}
+                                    </p>
+                                </div>
+                                <div class="card-actions">
+                                    ${a.booking_receipt_number ? `
+                                        <button type="button" class="btn-secondary" data-appt-id="${a.id}" data-dl-receipt="booking" data-fmt="html">
+                                            Download Booking Receipt
+                                        </button>
+                                    ` : ""}
+                                    ${isFullyPaid && a.full_receipt_number ? `
+                                        <button type="button" class="btn-link" data-appt-id="${a.id}" data-dl-receipt="full" data-fmt="html">
+                                            Download Full Payment Receipt
+                                        </button>
+                                    ` : ""}
+                                    ${a.status !== "cancelled" && a.status !== "completed" ? `
+                                        <button type="button" class="btn-danger" data-cancel-appt="${a.id}">Cancel</button>
+                                    ` : ""}
+                                </div>
+                            </div>
+                        `;
+                    }).join("");
+
+                    bindReceiptAndPayButtons(myBookingsList);
+                } catch (err) {
+                    myBookingsList.innerHTML = `<div class="empty-state">${escapeHtml(err.message)}</div>`;
+                }
+            }
+
+            bookingForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(bookingStatus);
+                submitBtn.disabled = true;
+
+                const extraPets = getExtraManualPets();
+                const payload = {
+                    vet_id: Number(vetSelect.value),
+                    service_type: currentService,
+                    scheduled_at: dateInput.value,
+                    payment_method: paymentMethodSelect.value,
+                    owner_name: ownerName.value.trim(),
+                    owner_email: ownerEmail.value.trim(),
+                    owner_phone: ownerPhone.value.trim(),
+                    reason: bookingReason.value.trim(),
+                    notes: bookingNotes.value.trim(),
+                };
+
+                if (selectedSavedPetIds.size > 0) {
+                    payload.pet_ids = Array.from(selectedSavedPetIds);
+                    if (extraPets.length > 0) {
+                        payload.pets = extraPets;
+                    }
+                } else {
+                    const manualList = [
+                        {
+                            name: petName.value.trim(),
+                            species: petSpecies.value,
+                            breed: getSelectedBreed(petBreed),
+                        },
+                        ...extraPets,
+                    ];
+                    payload.pets = manualList;
+                }
+
+                if (currentService === "home_visit") {
+                    payload.visit_address = addressInput.value.trim();
+                }
+
+                try {
+                    const res = await apiFetch("/api/appointments", { method: "POST", body: payload });
+                    const appt = res.appointment;
+                    showBanner(
+                        bookingStatus,
+                        "success",
+                        `Booking Request Submitted! Reference: <strong>${escapeHtml(appt.reference_code)}</strong> for <strong>${escapeHtml(appt.pets_summary || appt.pet_name)}</strong>.<br>` +
+                        `Track live progress below: once the <strong>Clinic Manager</strong> assigns your doctor and the <strong>Finance Manager</strong> sends your payment link, it will appear right on your booking card.`
+                    );
+
+                    extraPetsContainer.innerHTML = "";
+                    bookingReason.value = "";
+                    bookingNotes.value = "";
+                    updateFeeQuote();
+                    await loadMyBookings();
+                } catch (err) {
+                    showBanner(bookingStatus, "error", escapeHtml(err.message));
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+
+            async function init() {
+                const user = await refreshSessionUser();
+                if (!user) {
+                    signinGate.classList.remove("hidden");
+                    workspace.classList.add("hidden");
+                    return;
+                }
+
+                signinGate.classList.add("hidden");
+                workspace.classList.remove("hidden");
+                setServiceType(currentService);
+
+                ownerName.value = user.name || "";
+                ownerEmail.value = user.email || "";
+                ownerPhone.value = user.phone || "";
+
+                try {
+                    const [quoteData, vetsData] = await Promise.all([
+                        apiFetch("/api/appointments/fee-quote"),
+                        apiFetch("/api/vets"),
+                    ]);
+                    bookingFeeAmount = Number(quoteData.booking_fee || 15.0);
+                    allVets = vetsData.vets || [];
+                    renderVetOptions();
+                } catch (err) {
+                    showBanner(bookingStatus, "error", "Could not load veterinarians: " + escapeHtml(err.message));
+                }
+
+                try {
+                    const petsRes = await apiFetch("/api/pets");
+                    savedPets = petsRes.pets || [];
+                    renderSavedPetsChecklist();
+
+                    // AUTO-FILL: pre-select ?pet_id= OR automatically pick the most recently added pet!
+                    if (savedPets.length > 0) {
+                        const targetPet = preselectedPetId
+                            ? savedPets.find((p) => String(p.id) === String(preselectedPetId))
+                            : savedPets[0];
+                        if (targetPet) {
+                            selectedSavedPetIds.add(targetPet.id);
+                            await syncPetSelectionUI();
+                        }
+                    }
+                } catch (_err) {
+                    // optional
+                }
+
+                await loadMyBookings();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+
+</html>

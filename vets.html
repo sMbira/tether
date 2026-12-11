@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Veterinary Directory – search trusted veterinarians with ratings, reviews, telemedicine, home visits, and 24/7 emergency care.">
+    <title>Veterinary Directory - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html" class="active">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Veterinary Directory</h1>
+                <p>Search trusted veterinarians by specialty, location, and care type, read verified pet owner reviews, and book directly online.</p>
+            </div>
+
+            <div class="filter-bar">
+                <input type="search" id="vet-search" placeholder="Search by name, clinic, specialty, or neighborhood..." aria-label="Search veterinarians">
+                <select id="vet-min-rating" aria-label="Minimum rating">
+                    <option value="">Any Rating</option>
+                    <option value="4.5">4.5+ Stars</option>
+                    <option value="4">4.0+ Stars</option>
+                    <option value="3">3.0+ Stars</option>
+                </select>
+                <div class="chip-row" role="group" aria-label="Service filters">
+                    <button type="button" class="chip-btn" data-filter="telemedicine">Telemedicine</button>
+                    <button type="button" class="chip-btn" data-filter="home_visits">Home Visits</button>
+                    <button type="button" class="chip-btn" data-filter="emergency">24/7 Emergency</button>
+                </div>
+                <button type="button" id="vet-search-btn">Search</button>
+            </div>
+
+            <div id="vets-banner" class="status-banner" role="status" aria-live="polite"></div>
+            <div id="vets-results-meta" style="margin-bottom: 14px; font-weight: 600; color: #243b2c;"></div>
+            <div id="vets-grid" class="cards-grid">
+                <div class="empty-state">Loading veterinarians...</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Vet Details & Reviews Modal -->
+    <div id="vet-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="vet-modal-title">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="vet-modal-close" aria-label="Close modal">&times;</button>
+            <div id="vet-modal-body"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, escapeHtml, renderStars, showBanner, hideBanner, getStoredUser, formatDateTime } = window.TetherApp;
+
+            const searchInput = document.getElementById("vet-search");
+            const minRatingSelect = document.getElementById("vet-min-rating");
+            const searchBtn = document.getElementById("vet-search-btn");
+            const grid = document.getElementById("vets-grid");
+            const metaEl = document.getElementById("vets-results-meta");
+            const banner = document.getElementById("vets-banner");
+            const chips = document.querySelectorAll(".chip-btn[data-filter]");
+            const modal = document.getElementById("vet-modal");
+            const modalBody = document.getElementById("vet-modal-body");
+            const modalClose = document.getElementById("vet-modal-close");
+
+            const activeFilters = { telemedicine: false, home_visits: false, emergency: false };
+
+            // Pre-apply query params if linked from another page
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get("q")) searchInput.value = urlParams.get("q");
+            for (const key of Object.keys(activeFilters)) {
+                if (urlParams.get(key) === "true") {
+                    activeFilters[key] = true;
+                    const chip = document.querySelector(`.chip-btn[data-filter="${key}"]`);
+                    if (chip) chip.classList.add("active");
+                }
+            }
+
+            chips.forEach((chip) => {
+                chip.addEventListener("click", () => {
+                    const key = chip.dataset.filter;
+                    activeFilters[key] = !activeFilters[key];
+                    chip.classList.toggle("active", activeFilters[key]);
+                    loadVets();
+                });
+            });
+
+            searchBtn.addEventListener("click", loadVets);
+            minRatingSelect.addEventListener("change", loadVets);
+            searchInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") loadVets();
+            });
+
+            function closeModal() {
+                modal.classList.remove("open");
+            }
+            modalClose.addEventListener("click", closeModal);
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeModal();
+            });
+
+            function buildVetBadges(vet) {
+                const badges = [];
+                if (vet.offers_telemedicine) badges.push('<span class="badge badge-blue">Telemedicine</span>');
+                if (vet.offers_home_visits) badges.push('<span class="badge">Home Visits</span>');
+                if (vet.offers_emergency) badges.push('<span class="badge badge-red">24/7 Emergency</span>');
+                return badges.join("");
+            }
+
+            async function loadVets() {
+                hideBanner(banner);
+                grid.innerHTML = '<div class="empty-state">Searching directory...</div>';
+
+                const params = new URLSearchParams();
+                if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+                if (minRatingSelect.value) params.set("min_rating", minRatingSelect.value);
+                for (const [k, enabled] of Object.entries(activeFilters)) {
+                    if (enabled) params.set(k, "true");
+                }
+
+                try {
+                    const data = await apiFetch(`/api/vets?${params.toString()}`);
+                    const vets = data.vets || [];
+                    metaEl.textContent = `Showing ${vets.length} veterinarian${vets.length === 1 ? "" : "s"}`;
+
+                    if (vets.length === 0) {
+                        grid.innerHTML = '<div class="empty-state">No veterinarians matched your current filters. Try clearing a filter or searching another term.</div>';
+                        return;
+                    }
+
+                    grid.innerHTML = vets.map((vet) => `
+                        <article class="item-card">
+                            <div>
+                                <h3>${escapeHtml(vet.name)}</h3>
+                                <p class="card-subtitle">${escapeHtml(vet.clinic_name)} &bull; ${escapeHtml(vet.specialty)}</p>
+                                <div class="rating-stars">
+                                    ${renderStars(vet.avg_rating)}
+                                    <span style="color:#444; font-weight:normal;">
+                                        ${Number(vet.avg_rating).toFixed(1)} (${vet.review_count} review${vet.review_count === 1 ? "" : "s"})
+                                    </span>
+                                </div>
+                                <div class="badge-row">${buildVetBadges(vet)}</div>
+                                <p class="card-meta">
+                                    <strong>Location:</strong> ${escapeHtml(vet.location)}<br>
+                                    <strong>Experience:</strong> ${vet.years_experience} yrs &bull; <strong>Fee:</strong> $${Number(vet.consultation_fee).toFixed(0)}<br>
+                                    <strong>Phone:</strong> ${escapeHtml(vet.phone)}
+                                </p>
+                                ${vet.bio ? `<p style="color:#555; font-size:0.92em; line-height:1.5;">${escapeHtml(vet.bio)}</p>` : ""}
+                            </div>
+                            <div class="card-actions">
+                                <a class="btn-link" href="appointments.html?vet_id=${vet.id}">Book Appointment</a>
+                                <button type="button" class="btn-secondary" data-view-vet="${vet.id}">Reviews &amp; Rate</button>
+                            </div>
+                        </article>
+                    `).join("");
+
+                    grid.querySelectorAll("[data-view-vet]").forEach((btn) => {
+                        btn.addEventListener("click", () => openVetModal(Number(btn.dataset.viewVet)));
+                    });
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                    grid.innerHTML = '<div class="empty-state">Could not load veterinary directory.</div>';
+                }
+            }
+
+            async function openVetModal(vetId) {
+                modal.classList.add("open");
+                modalBody.innerHTML = '<p>Loading veterinarian profile and reviews...</p>';
+                try {
+                    const data = await apiFetch(`/api/vets/${vetId}`);
+                    const vet = data.vet;
+                    const user = getStoredUser();
+                    const reviewsHtml = (vet.reviews && vet.reviews.length)
+                        ? vet.reviews.map((r) => `
+                            <div class="review-item">
+                                <div style="display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                                    <strong>${escapeHtml(r.reviewer_name)}</strong>
+                                    <span class="rating-stars">${renderStars(r.rating)} (${r.rating}/5)</span>
+                                </div>
+                                <p style="margin:6px 0 4px; color:#333; text-align:left;">${escapeHtml(r.comment)}</p>
+                                <small style="color:#666;">${escapeHtml(formatDateTime(r.created_at))}</small>
+                            </div>
+                        `).join("")
+                        : '<p style="color:#666;">No reviews yet. Be the first to share your experience!</p>';
+
+                    modalBody.innerHTML = `
+                        <h2 id="vet-modal-title" style="margin:0 0 6px; color:#1f6940;">${escapeHtml(vet.name)}</h2>
+                        <p style="margin:0 0 10px; color:#555;">${escapeHtml(vet.clinic_name)} &bull; ${escapeHtml(vet.specialty)}</p>
+                        <div class="rating-stars" style="margin-bottom:10px;">
+                            ${renderStars(vet.avg_rating)}
+                            <span style="color:#444; font-weight:normal;">${Number(vet.avg_rating).toFixed(1)} average (${vet.review_count} review${vet.review_count === 1 ? "" : "s"})</span>
+                        </div>
+                        <div class="badge-row">${buildVetBadges(vet)}</div>
+                        <p style="color:#444; line-height:1.6;">${escapeHtml(vet.bio || "")}</p>
+                        <p style="font-size:0.92em; color:#444;">
+                            <strong>Location:</strong> ${escapeHtml(vet.location)} &bull;
+                            <strong>Phone:</strong> ${escapeHtml(vet.phone)} &bull;
+                            <strong>Email:</strong> ${escapeHtml(vet.email)}
+                        </p>
+                        <div style="margin:14px 0 20px;">
+                            <a class="btn-link" href="appointments.html?vet_id=${vet.id}">Book with ${escapeHtml(vet.name)}</a>
+                        </div>
+                        <hr style="border:none; border-top:1px solid #e5e7eb; margin:18px 0;">
+                        <h3 style="color:#1f6940; margin-top:0;">Leave a Review</h3>
+                        <form id="vet-review-form" style="max-width:100%; margin:0 0 18px; padding:16px; background:#f8fbf9;">
+                            <div class="form-grid">
+                                <div class="form-field">
+                                    <label for="rev-name">Your Name</label>
+                                    <input type="text" id="rev-name" required value="${escapeHtml(user ? user.name : "")}" placeholder="e.g. Jordan M.">
+                                </div>
+                                <div class="form-field">
+                                    <label for="rev-rating">Rating</label>
+                                    <select id="rev-rating" required>
+                                        <option value="5">★★★★★ (5 - Excellent)</option>
+                                        <option value="4">★★★★☆ (4 - Very Good)</option>
+                                        <option value="3">★★★☆☆ (3 - Good)</option>
+                                        <option value="2">★★☆☆☆ (2 - Fair)</option>
+                                        <option value="1">★☆☆☆☆ (1 - Poor)</option>
+                                    </select>
+                                </div>
+                                <div class="form-field full-width">
+                                    <label for="rev-comment">Comment</label>
+                                    <textarea id="rev-comment" rows="3" required placeholder="How was your pet's care experience?"></textarea>
+                                </div>
+                            </div>
+                            <button type="submit">Submit Review</button>
+                            <div id="rev-status" class="status-banner" role="status" aria-live="polite"></div>
+                        </form>
+                        <h3 style="color:#1f6940;">Recent Reviews</h3>
+                        <div id="vet-reviews-list">${reviewsHtml}</div>
+                    `;
+
+                    const revForm = document.getElementById("vet-review-form");
+                    const revStatus = document.getElementById("rev-status");
+                    revForm.addEventListener("submit", async (e) => {
+                        e.preventDefault();
+                        hideBanner(revStatus);
+                        const btn = revForm.querySelector('button[type="submit"]');
+                        btn.disabled = true;
+                        try {
+                            await apiFetch(`/api/vets/${vetId}/reviews`, {
+                                method: "POST",
+                                body: {
+                                    reviewer_name: document.getElementById("rev-name").value.trim(),
+                                    rating: Number(document.getElementById("rev-rating").value),
+                                    comment: document.getElementById("rev-comment").value.trim(),
+                                },
+                            });
+                            await loadVets();
+                            await openVetModal(vetId);
+                        } catch (err) {
+                            showBanner(revStatus, "error", escapeHtml(err.message));
+                            btn.disabled = false;
+                        }
+                    });
+                } catch (err) {
+                    modalBody.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(err.message)}</p>`;
+                }
+            }
+
+            loadVets();
+        })();
+    </script>
+</body>
+
+</html>

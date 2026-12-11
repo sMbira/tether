@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Clinic Staff Login – manage appointments, full payments, medical records, 24/7 emergencies, and supply restock orders.">
+    <title>Clinic Staff Login - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html" class="active">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="portal-login-shell">
+            <div class="portal-login-header theme-staff">
+                <span class="portal-role-tag">Clinic Staff Portal</span>
+                <h1>Staff Sign In</h1>
+                <p>Manage patient bookings, record full payments &amp; receipts, log medical interventions, dispatch ER cases, and request restocks.</p>
+            </div>
+
+            <div class="portal-login-body">
+                <form id="staff-login-form">
+                    <label for="staff-email">Staff Email</label>
+                    <input type="email" id="staff-email" required placeholder="staff@tether.vet" autocomplete="email">
+
+                    <label for="staff-password">Password</label>
+                    <input type="password" id="staff-password" required placeholder="Enter staff password" autocomplete="current-password">
+
+                    <button type="submit" style="width:100%; background:#1d4ed8;">Sign In to Staff Workspace</button>
+                    <button type="button" id="fill-demo-staff" class="btn-secondary" style="width:100%; margin-top:10px;">
+                        Fill Demo Staff Credentials
+                    </button>
+                </form>
+
+                <div id="staff-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+                <div class="portal-switcher">
+                    <div>Switch login portal:</div>
+                    <div class="portal-switcher-links">
+                        <a href="customer-login.html">Customer Login</a>
+                        <a href="admin-login.html">Admin Login</a>
+                        <a href="supplier-login.html">Medical Supplier Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, setAuth, escapeHtml, showBanner, hideBanner } = window.TetherApp;
+            const form = document.getElementById("staff-login-form");
+            const banner = document.getElementById("staff-banner");
+
+            const ROLE_LINKS = {
+                admin: ["Admin Login", "admin-login.html"],
+                medical_supplier: ["Medical Supplier Login", "supplier-login.html"],
+                pet_owner: ["Customer Login", "customer-login.html"],
+                vet: ["Customer Login", "customer-login.html"],
+            };
+
+            document.getElementById("fill-demo-staff").addEventListener("click", () => {
+                document.getElementById("staff-email").value = "staff@tether.vet";
+                document.getElementById("staff-password").value = "TetherStaff123!";
+            });
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(banner);
+                try {
+                    const res = await apiFetch("/api/auth/login", {
+                        method: "POST",
+                        body: {
+                            email: document.getElementById("staff-email").value.trim(),
+                            password: document.getElementById("staff-password").value,
+                        },
+                    });
+                    if (res.user.role !== "staff") {
+                        const [label, href] = ROLE_LINKS[res.user.role] || ["Customer Login", "customer-login.html"];
+                        showBanner(
+                            banner,
+                            "error",
+                            `Access restricted to Clinic Staff. Your account role is <strong>${escapeHtml(res.user.role)}</strong> — please use <a href="${href}">${label}</a>.`
+                        );
+                        return;
+                    }
+                    setAuth(res.token, res.user);
+                    window.location.href = "admin.html";
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

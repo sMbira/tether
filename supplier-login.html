@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Medical Supplier Login – manage veterinary pharmaceutical catalog, inventory stock levels, and fulfill clinic restock orders.">
+    <title>Medical Supplier Login - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html" class="active">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="portal-login-shell">
+            <div class="portal-login-header theme-supplier">
+                <span class="portal-role-tag">Medical Supplier Portal</span>
+                <h1>Supplier Sign In</h1>
+                <p>Manage veterinary vaccines, medications, surgical supplies, inventory stock levels, and fulfill clinic purchase orders.</p>
+            </div>
+
+            <div class="portal-login-body">
+                <form id="supplier-login-form">
+                    <label for="supplier-email">Supplier Email</label>
+                    <input type="email" id="supplier-email" required placeholder="supplier@tether.vet" autocomplete="email">
+
+                    <label for="supplier-password">Password</label>
+                    <input type="password" id="supplier-password" required placeholder="Enter supplier password" autocomplete="current-password">
+
+                    <button type="submit" style="width:100%; background:#b45309;">Sign In to Supplier Portal</button>
+                    <button type="button" id="fill-demo-supplier" class="btn-secondary" style="width:100%; margin-top:10px;">
+                        Fill Demo Supplier Credentials
+                    </button>
+                </form>
+
+                <div id="supplier-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+                <div class="portal-switcher">
+                    <div>Switch login portal:</div>
+                    <div class="portal-switcher-links">
+                        <a href="customer-login.html">Customer Login</a>
+                        <a href="clinic-manager-login.html">Clinic Manager</a>
+                        <a href="finance-login.html">Finance Manager</a>
+                        <a href="admin-login.html">Admin Login</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, setAuth, escapeHtml, showBanner, hideBanner } = window.TetherApp;
+            const form = document.getElementById("supplier-login-form");
+            const banner = document.getElementById("supplier-banner");
+
+            const ROLE_LINKS = {
+                admin: ["Admin Login", "admin-login.html"],
+                clinic_manager: ["Clinic Manager Login", "clinic-manager-login.html"],
+                finance_manager: ["Finance Manager Login", "finance-login.html"],
+                staff: ["Staff Login", "staff-login.html"],
+                pet_owner: ["Customer Login", "customer-login.html"],
+                vet: ["Customer Login", "customer-login.html"],
+            };
+
+            document.getElementById("fill-demo-supplier").addEventListener("click", () => {
+                document.getElementById("supplier-email").value = "supplier@tether.vet";
+                document.getElementById("supplier-password").value = "TetherSupply123!";
+            });
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(banner);
+                try {
+                    const res = await apiFetch("/api/auth/login", {
+                        method: "POST",
+                        body: {
+                            email: document.getElementById("supplier-email").value.trim(),
+                            password: document.getElementById("supplier-password").value,
+                        },
+                    });
+                    if (res.user.role !== "medical_supplier") {
+                        const [label, href] = ROLE_LINKS[res.user.role] || ["Customer Login", "customer-login.html"];
+                        showBanner(
+                            banner,
+                            "error",
+                            `Access restricted to Medical Suppliers. Your account role is <strong>${escapeHtml(res.user.role)}</strong> — please use <a href="${href}">${label}</a>.`
+                        );
+                        return;
+                    }
+                    setAuth(res.token, res.user);
+                    window.location.href = "admin.html";
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

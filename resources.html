@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Educational Resources – veterinarian-authored articles, guides, and tips on pet health and wellness.">
+    <title>Educational Resources - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html" class="active">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Pet Health &amp; Wellness Library</h1>
+                <p>Explore veterinarian-authored guides on preventive care, nutrition, telemedicine preparation, and recognizing pet emergencies.</p>
+            </div>
+
+            <div class="filter-bar">
+                <input type="search" id="res-search" placeholder="Search articles, symptoms, or topics..." aria-label="Search articles">
+                <select id="res-category" aria-label="Filter by category">
+                    <option value="">All Categories</option>
+                    <option value="Preventive Care">Preventive Care</option>
+                    <option value="Telemedicine">Telemedicine</option>
+                    <option value="Emergency Care">Emergency Care</option>
+                    <option value="Wellness & Nutrition">Wellness &amp; Nutrition</option>
+                    <option value="Dental Care">Dental Care</option>
+                </select>
+                <button type="button" id="res-search-btn">Filter</button>
+                <button type="button" id="open-publish-btn" class="btn-secondary hidden">+ Publish Guide</button>
+            </div>
+
+            <!-- Vet / Admin Publish Form -->
+            <div id="publish-panel" class="panel-card wide-form hidden">
+                <h3>Publish a New Educational Guide</h3>
+                <form id="publish-form" style="max-width:100%; margin:0; padding:0; background:transparent; box-shadow:none;">
+                    <div class="form-grid">
+                        <div class="form-field full-width">
+                            <label for="pub-title">Article Title</label>
+                            <input type="text" id="pub-title" required placeholder="e.g. Summer Heat Safety for Dogs">
+                        </div>
+                        <div class="form-field">
+                            <label for="pub-category">Category</label>
+                            <input type="text" id="pub-category" required placeholder="Preventive Care">
+                        </div>
+                        <div class="form-field">
+                            <label for="pub-species">Species</label>
+                            <input type="text" id="pub-species" value="All Pets" placeholder="Dogs & Cats">
+                        </div>
+                        <div class="form-field full-width">
+                            <label for="pub-summary">Short Summary</label>
+                            <input type="text" id="pub-summary" required placeholder="A brief overview shown in the library list...">
+                        </div>
+                        <div class="form-field full-width">
+                            <label for="pub-content">Full Article Content</label>
+                            <textarea id="pub-content" rows="6" required placeholder="Write the full educational guide here..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit">Publish Resource</button>
+                    <div id="publish-status" class="status-banner" role="status" aria-live="polite"></div>
+                </form>
+            </div>
+
+            <div id="res-banner" class="status-banner" role="status" aria-live="polite"></div>
+            <div id="res-grid" class="cards-grid">
+                <div class="empty-state">Loading educational resources...</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Full Article Reader Modal -->
+    <div id="article-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="article-modal-title">
+        <div class="modal-box">
+            <button type="button" class="modal-close" id="article-modal-close" aria-label="Close article">&times;</button>
+            <div id="article-modal-body"></div>
+        </div>
+    </div>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, escapeHtml, showBanner, hideBanner, refreshSessionUser, formatDateTime } = window.TetherApp;
+
+            const searchInput = document.getElementById("res-search");
+            const categorySelect = document.getElementById("res-category");
+            const searchBtn = document.getElementById("res-search-btn");
+            const grid = document.getElementById("res-grid");
+            const banner = document.getElementById("res-banner");
+            const modal = document.getElementById("article-modal");
+            const modalBody = document.getElementById("article-modal-body");
+            const modalClose = document.getElementById("article-modal-close");
+
+            const openPublishBtn = document.getElementById("open-publish-btn");
+            const publishPanel = document.getElementById("publish-panel");
+            const publishForm = document.getElementById("publish-form");
+            const publishStatus = document.getElementById("publish-status");
+
+            function closeModal() {
+                modal.classList.remove("open");
+            }
+            modalClose.addEventListener("click", closeModal);
+            modal.addEventListener("click", (e) => {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") closeModal();
+            });
+
+            async function loadResources() {
+                hideBanner(banner);
+                grid.innerHTML = '<div class="empty-state">Loading articles...</div>';
+
+                const params = new URLSearchParams();
+                if (searchInput.value.trim()) params.set("q", searchInput.value.trim());
+                if (categorySelect.value) params.set("category", categorySelect.value);
+
+                try {
+                    const data = await apiFetch(`/api/resources?${params.toString()}`);
+                    const items = data.resources || [];
+                    if (!items.length) {
+                        grid.innerHTML = '<div class="empty-state">No articles matched your search.</div>';
+                        return;
+                    }
+                    grid.innerHTML = items.map((r) => `
+                        <article class="item-card">
+                            <div>
+                                <div class="badge-row" style="margin-top:0;">
+                                    <span class="badge">${escapeHtml(r.category)}</span>
+                                    <span class="badge badge-gray">${escapeHtml(r.species)}</span>
+                                    <span class="badge badge-blue">${r.read_time_minutes} min read</span>
+                                </div>
+                                <h3>${escapeHtml(r.title)}</h3>
+                                <p class="card-subtitle">By ${escapeHtml(r.author_name)}</p>
+                                <p style="color:#444; line-height:1.6; font-size:0.94em;">${escapeHtml(r.summary)}</p>
+                            </div>
+                            <div class="card-actions">
+                                <button type="button" class="btn-link" data-read-slug="${escapeHtml(r.slug)}">Read Full Guide</button>
+                            </div>
+                        </article>
+                    `).join("");
+
+                    grid.querySelectorAll("[data-read-slug]").forEach((btn) => {
+                        btn.addEventListener("click", () => openArticle(btn.dataset.readSlug));
+                    });
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                    grid.innerHTML = '<div class="empty-state">Could not load educational resources.</div>';
+                }
+            }
+
+            async function openArticle(slug) {
+                modal.classList.add("open");
+                modalBody.innerHTML = "<p>Loading full article...</p>";
+                try {
+                    const data = await apiFetch(`/api/resources/${encodeURIComponent(slug)}`);
+                    const r = data.resource;
+                    modalBody.innerHTML = `
+                        <div class="badge-row" style="margin-top:0;">
+                            <span class="badge">${escapeHtml(r.category)}</span>
+                            <span class="badge badge-gray">${escapeHtml(r.species)}</span>
+                            <span class="badge badge-blue">${r.read_time_minutes} min read</span>
+                        </div>
+                        <h2 id="article-modal-title" style="color:#1f6940; margin:10px 0 6px;">${escapeHtml(r.title)}</h2>
+                        <p style="color:#666; font-size:0.9em; margin-top:0;">
+                            By <strong>${escapeHtml(r.author_name)}</strong> &bull; Published ${escapeHtml(formatDateTime(r.published_at))}
+                        </p>
+                        <p style="font-weight:600; color:#243b2c; line-height:1.6;">${escapeHtml(r.summary)}</p>
+                        <hr style="border:none; border-top:1px solid #e5e7eb; margin:16px 0;">
+                        <div style="color:#333; line-height:1.8; white-space:pre-line;">${escapeHtml(r.content)}</div>
+                        <div class="card-actions" style="margin-top:22px;">
+                            <a class="btn-link" href="appointments.html">Book a Vet Consultation</a>
+                            <a class="btn-secondary" href="vets.html">Browse Veterinarians</a>
+                        </div>
+                    `;
+                } catch (err) {
+                    modalBody.innerHTML = `<p style="color:#b91c1c;">${escapeHtml(err.message)}</p>`;
+                }
+            }
+
+            searchBtn.addEventListener("click", loadResources);
+            categorySelect.addEventListener("change", loadResources);
+            searchInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") loadResources();
+            });
+
+            openPublishBtn.addEventListener("click", () => {
+                publishPanel.classList.toggle("hidden");
+            });
+
+            publishForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(publishStatus);
+                try {
+                    const res = await apiFetch("/api/resources", {
+                        method: "POST",
+                        body: {
+                            title: document.getElementById("pub-title").value.trim(),
+                            category: document.getElementById("pub-category").value.trim(),
+                            species: document.getElementById("pub-species").value.trim() || "All Pets",
+                            summary: document.getElementById("pub-summary").value.trim(),
+                            content: document.getElementById("pub-content").value.trim(),
+                        },
+                    });
+                    showBanner(publishStatus, "success", `Published "${escapeHtml(res.resource.title)}"!`);
+                    publishForm.reset();
+                    document.getElementById("pub-species").value = "All Pets";
+                    await loadResources();
+                } catch (err) {
+                    showBanner(publishStatus, "error", escapeHtml(err.message));
+                }
+            });
+
+            async function init() {
+                const user = await refreshSessionUser();
+                if (user && (user.role === "vet" || user.role === "admin")) {
+                    openPublishBtn.classList.remove("hidden");
+                }
+                await loadResources();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Operations Dashboard for Administrators, Clinic Staff, and Medical Suppliers.">
+    <title>Admin &amp; Operations Dashboard - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html" class="active">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section">
+            <div class="page-header">
+                <h1>Tether Operations Dashboard</h1>
+                <p>Role-based control center for <strong>Administrators</strong>, <strong>Clinic Staff</strong>, and <strong>Medical Suppliers</strong>.</p>
+            </div>
+
+            <!-- Separated Role Portal Selector -->
+            <div id="dash-auth-gate" class="panel-card wide-form">
+                <h3 style="text-align:center;">Choose Your Operations Login Portal</h3>
+                <p id="dash-gate-msg" style="text-align:center; color:#48615b; margin-top:0;">
+                    Each Tether operations role has its own dedicated sign-in page. Select your portal below:
+                </p>
+
+                <div class="portal-cards-grid">
+                    <a href="admin-login.html" class="portal-choice-card" style="border-top:4px solid #1e293b;">
+                        <span class="badge badge-gray">Whole Platform</span>
+                        <h3 style="color:#1e293b;">Administrator Login</h3>
+                        <p>Runs the whole website: users &amp; roles, clinic assignments, finance controls, records, and supplies.</p>
+                        <span class="btn-link" style="background:#1e293b;">Admin Sign In &rarr;</span>
+                    </a>
+                    <a href="clinic-manager-login.html" class="portal-choice-card" style="border-top:4px solid #0369a1;">
+                        <span class="badge badge-blue">Assigns Doctors</span>
+                        <h3 style="color:#0369a1;">Clinic Manager Login</h3>
+                        <p>Reviews booking requests, assigns doctors, manages medical records, 24/7 ER, and restock requests.</p>
+                        <span class="btn-link" style="background:#0369a1;">Clinic Manager Sign In &rarr;</span>
+                    </a>
+                    <a href="finance-login.html" class="portal-choice-card" style="border-top:4px solid #6d28d9;">
+                        <span class="badge" style="background:#ede9fe; color:#5b21b6;">Sends Payment Links</span>
+                        <h3 style="color:#6d28d9;">Finance Manager Login</h3>
+                        <p>Confirms doctor-assigned bookings, sends booking &amp; full payment links to customers, and audits receipts.</p>
+                        <span class="btn-link" style="background:#6d28d9;">Finance Sign In &rarr;</span>
+                    </a>
+                    <a href="supplier-login.html" class="portal-choice-card" style="border-top:4px solid #b45309;">
+                        <span class="badge badge-amber">Supply Chain</span>
+                        <h3 style="color:#b45309;">Medical Supplier Login</h3>
+                        <p>Maintains veterinary pharmaceutical catalog, updates inventory stock, and fulfills clinic restock orders.</p>
+                        <span class="btn-link" style="background:#b45309;">Supplier Sign In &rarr;</span>
+                    </a>
+                </div>
+
+                <div class="portal-switcher">
+                    Looking to book a vet visit or view your pet's records?
+                    <div class="portal-switcher-links">
+                        <a href="customer-login.html">Go to Customer Login &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Authenticated Operations Dashboard -->
+            <div id="dash-main" class="hidden">
+                <!-- Header Bar -->
+                <div class="panel-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+                    <div>
+                        <h3 id="dash-welcome" style="margin-bottom:4px;">Dashboard</h3>
+                        <p id="dash-role-desc" style="margin:0; color:#555; text-align:left;"></p>
+                    </div>
+                    <div class="card-actions" style="margin-top:0;">
+                        <button type="button" id="dash-refresh-btn" class="btn-secondary">Refresh Data</button>
+                        <button type="button" id="dash-logout-btn" class="btn-danger">Sign Out</button>
+                    </div>
+                </div>
+
+                <!-- Live KPI Summary -->
+                <div id="kpi-grid" class="kpi-grid"></div>
+
+                <!-- Role-Scoped Tab Bar -->
+                <div id="dash-tabs" class="tabs-inline"></div>
+                <div id="dash-global-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+                <!-- TAB: Users & Roles (Admin only) -->
+                <div id="panel-users" class="panel-card hidden">
+                    <h3>Users &amp; Role Management (Admin)</h3>
+                    <form id="create-user-form" style="max-width:100%; margin:0 0 18px; padding:16px; background:#f8fbf9;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="cu-name">Full Name / Organization</label>
+                                <input type="text" id="cu-name" required placeholder="e.g. Jordan Clinic Staff">
+                            </div>
+                            <div class="form-field">
+                                <label for="cu-email">Email</label>
+                                <input type="email" id="cu-email" required placeholder="staff2@tether.vet">
+                            </div>
+                            <div class="form-field">
+                                <label for="cu-phone">Phone</label>
+                                <input type="tel" id="cu-phone" placeholder="(123) 555-0199">
+                            </div>
+                            <div class="form-field">
+                                <label for="cu-role">Role</label>
+                                <select id="cu-role" required>
+                                    <option value="clinic_manager">Clinic Manager (Assigns Doctors)</option>
+                                    <option value="finance_manager">Finance Manager (Payment Links &amp; Billing)</option>
+                                    <option value="staff">Clinic Staff</option>
+                                    <option value="medical_supplier">Medical Supplier</option>
+                                    <option value="vet">Veterinarian</option>
+                                    <option value="admin">Administrator</option>
+                                    <option value="pet_owner">Pet Owner</option>
+                                </select>
+                            </div>
+                            <div class="form-field full-width">
+                                <label for="cu-password">Temporary Password (8+ chars, upper, lower, number &amp; symbol)</label>
+                                <input type="password" id="cu-password" required minlength="8" data-validate-strength="true" autocomplete="new-password" placeholder="e.g. StaffPass2026!">
+                            </div>
+                        </div>
+                        <button type="submit">Create User Account</button>
+                    </form>
+                    <div class="dash-table-wrap">
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Phone</th>
+                                    <th>Role</th>
+                                    <th>Change Role</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB: Appointments, Payments & Receipts (Admin & Staff) -->
+                <div id="panel-bookings" class="panel-card hidden">
+                    <h3>Appointments, Payments &amp; Receipts</h3>
+                    <div id="dash-bookings-list" class="cards-grid"></div>
+                </div>
+
+                <!-- TAB: Summarized Medical Records Book (Admin & Staff) -->
+                <div id="panel-records" class="panel-card hidden">
+                    <h3>Summarized Pet Medical Records Overview</h3>
+                    <div id="records-summary-kpis" class="kpi-grid" style="margin-top:12px;"></div>
+
+                    <div class="form-grid" style="margin-bottom:20px;">
+                        <div class="item-card" style="box-shadow:none; border:1px solid #e5e7eb;">
+                            <div>
+                                <h3 style="margin-bottom:10px;">Top Ailments Treated</h3>
+                                <div id="records-top-ailments"></div>
+                            </div>
+                        </div>
+                        <div class="item-card" style="box-shadow:none; border:1px solid #e5e7eb;">
+                            <div>
+                                <h3 style="margin-bottom:10px;">Doctors Service Summary</h3>
+                                <div id="records-doctors-summary"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-top:8px;">Customer &amp; Pet Medical Summary (Latest per Pet)</h3>
+                    <div class="dash-table-wrap" style="margin-bottom:24px;">
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th>Pet &amp; Age</th>
+                                    <th>Visits</th>
+                                    <th>Latest Ailment &amp; Intervention</th>
+                                    <th>Vaccines Given</th>
+                                    <th>Next Vaccine Schedule</th>
+                                    <th>Doctor &amp; Date/Time</th>
+                                    <th>Book</th>
+                                </tr>
+                            </thead>
+                            <tbody id="records-summary-tbody"></tbody>
+                        </table>
+                    </div>
+
+                    <h3>Log New Medical Intervention to Customer's Records Book</h3>
+                    <form id="create-record-form" style="max-width:100%; margin:0; padding:16px; background:#f8fbf9;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="mr-owner">Registered Customer</label>
+                                <select id="mr-owner" required></select>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-pet-select">Saved Pet (optional)</label>
+                                <select id="mr-pet-select">
+                                    <option value="">-- Enter manually --</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-pet-name">Pet Name</label>
+                                <input type="text" id="mr-pet-name" required placeholder="Bella">
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-pet-species">Species</label>
+                                <select id="mr-pet-species">
+                                    <option value="Dog">Dog</option>
+                                    <option value="Cat">Cat</option>
+                                    <option value="Bird">Bird</option>
+                                    <option value="Rabbit">Rabbit</option>
+                                    <option value="Reptile">Reptile</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-pet-breed">Breed</label>
+                                <select id="mr-pet-breed" data-breed-for="mr-pet-species">
+                                    <option value="">Loading breeds...</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-age">Age of Pet at Visit</label>
+                                <input type="text" id="mr-age" required placeholder="e.g. 3 years or 8 months">
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-vet">Doctor Who Served</label>
+                                <select id="mr-vet" required></select>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-visit-dt">Visit Date &amp; Time</label>
+                                <input type="datetime-local" id="mr-visit-dt" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-ailment">Ailment Treated</label>
+                                <input type="text" id="mr-ailment" required placeholder="e.g. Ear Infection / Routine Wellness">
+                            </div>
+                            <div class="form-field full-width">
+                                <label for="mr-intervention">Medical Intervention Performed</label>
+                                <textarea id="mr-intervention" rows="3" required placeholder="Describe examination, procedure, or medications prescribed..."></textarea>
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-vaccines">Vaccines Given</label>
+                                <input type="text" id="mr-vaccines" placeholder="e.g. Rabies (1-Year), DHPP">
+                            </div>
+                            <div class="form-field">
+                                <label for="mr-next-vax-date">Next Vaccine Date</label>
+                                <input type="date" id="mr-next-vax-date">
+                            </div>
+                            <div class="form-field full-width">
+                                <label for="mr-next-vax-notes">Next Vaccine Schedule Notes</label>
+                                <input type="text" id="mr-next-vax-notes" placeholder="e.g. Annual Rabies & Bordetella booster">
+                            </div>
+                        </div>
+                        <button type="submit">Save to Customer's Records Book</button>
+                    </form>
+                </div>
+
+                <!-- TAB: Payment Ledger (Admin & Staff) -->
+                <div id="panel-payments" class="panel-card hidden">
+                    <h3>Booking Fee &amp; Full Payment Ledger</h3>
+                    <div class="dash-table-wrap">
+                        <table class="dash-table">
+                            <thead>
+                                <tr>
+                                    <th>Receipt #</th>
+                                    <th>Booking Ref</th>
+                                    <th>Client &amp; Pet</th>
+                                    <th>Type</th>
+                                    <th>Method</th>
+                                    <th>Amount</th>
+                                    <th>Paid At</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payments-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- TAB: 24/7 Emergencies (Admin & Staff) -->
+                <div id="panel-emergencies" class="panel-card hidden">
+                    <h3 style="color:#b91c1c;">24/7 Emergency Triage Queue</h3>
+                    <div id="dash-emergencies-list" class="cards-grid"></div>
+                </div>
+
+                <!-- TAB: Contact Inbox (Admin & Staff) -->
+                <div id="panel-contacts" class="panel-card hidden">
+                    <h3>Contact Form Inbox</h3>
+                    <div id="dash-contacts-list" class="cards-grid"></div>
+                </div>
+
+                <!-- TAB: Medical Supplies Inventory (Admin, Staff, Medical Suppliers) -->
+                <div id="panel-supplies" class="panel-card hidden">
+                    <h3>Veterinary Medical Supplies Inventory</h3>
+                    <form id="create-supply-form" class="hidden" style="max-width:100%; margin:0 0 18px; padding:16px; background:#f8fbf9;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="sup-sku">SKU</label>
+                                <input type="text" id="sup-sku" required placeholder="e.g. VAX-PARVO-20">
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-name">Item Name</label>
+                                <input type="text" id="sup-name" required placeholder="Parvovirus Vaccine Pack">
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-cat">Category</label>
+                                <select id="sup-cat">
+                                    <option value="Vaccines">Vaccines</option>
+                                    <option value="Medications">Medications</option>
+                                    <option value="Surgical">Surgical</option>
+                                    <option value="Diagnostics">Diagnostics</option>
+                                    <option value="Consumables">Consumables</option>
+                                </select>
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-price">Unit Price ($)</label>
+                                <input type="number" id="sup-price" step="0.01" min="0" required placeholder="35.00">
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-qty">Stock Quantity</label>
+                                <input type="number" id="sup-qty" min="0" required placeholder="25">
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-reorder">Reorder Threshold</label>
+                                <input type="number" id="sup-reorder" min="0" value="10" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="sup-expiry">Expiry Date (optional)</label>
+                                <input type="date" id="sup-expiry">
+                            </div>
+                        </div>
+                        <button type="submit">Add Medical Supply</button>
+                    </form>
+                    <div id="dash-supplies-list" class="cards-grid"></div>
+                </div>
+
+                <!-- TAB: Medical Supply Orders (Admin, Staff, Medical Suppliers) -->
+                <div id="panel-orders" class="panel-card hidden">
+                    <h3>Medical Supply Restock Orders</h3>
+                    <form id="create-order-form" class="hidden" style="max-width:100%; margin:0 0 18px; padding:16px; background:#f8fbf9;">
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="ord-supply">Select Medical Supply</label>
+                                <select id="ord-supply" required></select>
+                            </div>
+                            <div class="form-field">
+                                <label for="ord-qty">Order Quantity</label>
+                                <input type="number" id="ord-qty" min="1" value="15" required>
+                            </div>
+                            <div class="form-field full-width">
+                                <label for="ord-notes">Delivery / Priority Notes</label>
+                                <input type="text" id="ord-notes" placeholder="e.g. Needed for Monday vaccination clinic">
+                            </div>
+                        </div>
+                        <button type="submit">Place Restock Order</button>
+                    </form>
+                    <div id="dash-orders-list" class="cards-grid"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const {
+                apiFetch,
+                downloadReceipt,
+                downloadRecordsBook,
+                renderProgressStepper,
+                setBreedValue,
+                getSelectedBreed,
+                escapeHtml,
+                setAuth,
+                clearAuth,
+                refreshSessionUser,
+                showBanner,
+                hideBanner,
+                formatCurrency,
+                formatDateTime,
+                formatServiceType,
+            } = window.TetherApp;
+
+            const ALLOWED_ROLES = new Set(["admin", "clinic_manager", "finance_manager", "staff", "medical_supplier"]);
+
+            const authGate = document.getElementById("dash-auth-gate");
+            const gateMsg = document.getElementById("dash-gate-msg");
+
+            const dashMain = document.getElementById("dash-main");
+            const dashWelcome = document.getElementById("dash-welcome");
+            const dashRoleDesc = document.getElementById("dash-role-desc");
+            const kpiGrid = document.getElementById("kpi-grid");
+            const tabsBar = document.getElementById("dash-tabs");
+            const globalBanner = document.getElementById("dash-global-banner");
+            const refreshBtn = document.getElementById("dash-refresh-btn");
+            const logoutBtn = document.getElementById("dash-logout-btn");
+
+            const panels = {
+                users: document.getElementById("panel-users"),
+                bookings: document.getElementById("panel-bookings"),
+                records: document.getElementById("panel-records"),
+                payments: document.getElementById("panel-payments"),
+                emergencies: document.getElementById("panel-emergencies"),
+                contacts: document.getElementById("panel-contacts"),
+                supplies: document.getElementById("panel-supplies"),
+                orders: document.getElementById("panel-orders"),
+            };
+
+            let currentUser = null;
+            let activeTab = "";
+            let cachedSupplies = [];
+            let cachedCustomers = [];
+            let cachedVets = [];
+
+            const ROLE_LOGIN_PAGE = {
+                admin: "admin-login.html",
+                clinic_manager: "clinic-manager-login.html",
+                finance_manager: "finance-login.html",
+                staff: "staff-login.html",
+                medical_supplier: "supplier-login.html",
+            };
+
+            logoutBtn.addEventListener("click", () => {
+                const target = (currentUser && ROLE_LOGIN_PAGE[currentUser.role]) || "admin-login.html";
+                clearAuth();
+                window.location.href = target;
+            });
+
+            refreshBtn.addEventListener("click", () => {
+                if (currentUser) loadAllForRole(currentUser);
+            });
+
+            function roleTabs(role) {
+                if (role === "admin") {
+                    return [
+                        ["bookings", "Bookings, Doctors & Payment Links"],
+                        ["payments", "Payments Ledger"],
+                        ["records", "Medical Records Summary"],
+                        ["users", "Users & Roles"],
+                        ["emergencies", "24/7 Emergencies"],
+                        ["contacts", "Contact Inbox"],
+                        ["supplies", "Medical Supplies"],
+                        ["orders", "Supply Orders"],
+                    ];
+                }
+                if (role === "clinic_manager" || role === "staff") {
+                    return [
+                        ["bookings", "Doctor Assignments & Bookings"],
+                        ["records", "Medical Records Summary"],
+                        ["emergencies", "24/7 Emergencies"],
+                        ["contacts", "Contact Inbox"],
+                        ["supplies", "Medical Supplies"],
+                        ["orders", "Supply Orders"],
+                    ];
+                }
+                if (role === "finance_manager") {
+                    return [
+                        ["bookings", "Payment Links & Billing Queue"],
+                        ["payments", "Payments Ledger"],
+                    ];
+                }
+                // medical_supplier
+                return [
+                    ["supplies", "Medical Supplies Catalog"],
+                    ["orders", "Restock Orders"],
+                ];
+            }
+
+            function selectTab(tabKey) {
+                activeTab = tabKey;
+                tabsBar.querySelectorAll("button[data-tab]").forEach((btn) => {
+                    btn.classList.toggle("active", btn.dataset.tab === tabKey);
+                });
+                Object.entries(panels).forEach(([k, el]) => {
+                    el.classList.toggle("hidden", k !== tabKey);
+                });
+            }
+
+            function renderKpis(ov, role) {
+                const cards = [];
+                if (role === "admin" || role === "finance_manager") {
+                    cards.push({ label: "Awaiting Booking Link", value: ov.awaiting_booking_link || 0, cls: "kpi-amber" });
+                    cards.push({ label: "Awaiting Full Link", value: ov.awaiting_full_link || 0, cls: "kpi-blue" });
+                    cards.push({ label: "Total Revenue", value: formatCurrency(ov.total_revenue), cls: "" });
+                    cards.push({ label: "Booking Fees Collected", value: formatCurrency(ov.booking_fee_revenue), cls: "kpi-blue" });
+                    cards.push({ label: "Full Payments Collected", value: formatCurrency(ov.full_payment_revenue), cls: "" });
+                    cards.push({ label: "Outstanding Balance", value: formatCurrency(ov.outstanding_balance), cls: "kpi-amber" });
+                }
+                if (role === "admin" || role === "clinic_manager" || role === "staff") {
+                    cards.push({ label: "Awaiting Doctor Assignment", value: ov.awaiting_doctor_assignment || 0, cls: "kpi-alert" });
+                    cards.push({ label: "Total Bookings", value: ov.appointments_total || 0, cls: "kpi-blue" });
+                    cards.push({ label: "Medical Records Logged", value: ov.medical_records_total || 0, cls: "" });
+                    cards.push({ label: "Vaccines Due / Overdue", value: ov.vaccines_due_attention || 0, cls: "kpi-amber" });
+                    cards.push({ label: "Open Emergencies", value: ov.emergencies_open || 0, cls: "kpi-alert" });
+                    cards.push({ label: "New Contact Inquiries", value: ov.contacts_new || 0, cls: "kpi-amber" });
+                }
+                if (role === "admin") {
+                    cards.push({ label: "Platform Users", value: ov.users_total || 0, cls: "" });
+                }
+                if (role === "admin" || role === "clinic_manager" || role === "staff" || role === "medical_supplier") {
+                    cards.push({ label: "Medical Supply SKUs", value: ov.medical_supplies_total || 0, cls: "kpi-blue" });
+                    cards.push({ label: "Low / Out of Stock", value: ov.medical_supplies_low_stock || 0, cls: "kpi-alert" });
+                    cards.push({ label: "Active Supply Orders", value: ov.supply_orders_active || 0, cls: "kpi-amber" });
+                }
+
+                kpiGrid.innerHTML = cards.map((c) => `
+                    <div class="kpi-card ${c.cls}">
+                        <div class="kpi-label">${escapeHtml(c.label)}</div>
+                        <div class="kpi-value">${escapeHtml(c.value)}</div>
+                    </div>
+                `).join("");
+            }
+
+            async function loadUsers() {
+                const res = await apiFetch("/api/dashboard/users");
+                const tbody = document.getElementById("users-tbody");
+                tbody.innerHTML = (res.users || []).map((u) => `
+                    <tr>
+                        <td><strong>${escapeHtml(u.name)}</strong></td>
+                        <td>${escapeHtml(u.email)}</td>
+                        <td>${escapeHtml(u.phone || "—")}</td>
+                        <td><span class="badge">${escapeHtml(u.role)}</span></td>
+                        <td>
+                            <select data-user-role="${u.id}" style="margin:0; width:auto; padding:6px;">
+                                ${["pet_owner", "vet", "clinic_manager", "finance_manager", "staff", "medical_supplier", "admin"].map((r) =>
+                                    `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`
+                                ).join("")}
+                            </select>
+                        </td>
+                    </tr>
+                `).join("");
+
+                tbody.querySelectorAll("select[data-user-role]").forEach((sel) => {
+                    sel.addEventListener("change", async () => {
+                        try {
+                            await apiFetch(`/api/dashboard/users/${sel.dataset.userRole}`, {
+                                method: "PATCH",
+                                body: { role: sel.value },
+                            });
+                            showBanner(globalBanner, "success", `Updated user role to "${escapeHtml(sel.value)}".`);
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+            }
+
+            async function loadBookings(role) {
+                const [res, vetsRes] = await Promise.all([
+                    apiFetch("/api/appointments"),
+                    cachedVets.length ? Promise.resolve({ vets: cachedVets }) : apiFetch("/api/vets"),
+                ]);
+                cachedVets = vetsRes.vets || [];
+                const canAssignDoctor = role === "admin" || role === "clinic_manager" || role === "staff";
+                const canManageFinance = role === "admin" || role === "finance_manager";
+
+                const list = document.getElementById("dash-bookings-list");
+                const items = res.appointments || [];
+                if (!items.length) {
+                    list.innerHTML = '<div class="empty-state">No appointments requested yet.</div>';
+                    return;
+                }
+                list.innerHTML = items.map((a) => {
+                    const st = a.workflow_stage || "requested";
+                    const isCancelled = a.status === "cancelled";
+                    const petsLine = a.pets_summary || `${a.pet_name} (${a.pet_species})`;
+                    const vetOptions = cachedVets.map((v) =>
+                        `<option value="${v.id}" ${v.id === a.vet_id ? "selected" : ""}>${escapeHtml(v.name)} (${formatCurrency(v.consultation_fee)}/pet)</option>`
+                    ).join("");
+
+                    return `
+                        <div class="item-card">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                    <h3 style="margin:0;">${escapeHtml(a.reference_code)}</h3>
+                                    <div class="badge-row" style="margin:0;">
+                                        ${a.pets_count > 1 ? `<span class="badge badge-blue">${a.pets_count} PETS</span>` : ""}
+                                        <span class="badge ${a.payment_status === "fully_paid" ? "" : a.payment_status === "booking_paid" ? "badge-blue" : "badge-amber"}">${escapeHtml(a.payment_status.replace("_", " ").toUpperCase())}</span>
+                                    </div>
+                                </div>
+                                <p class="card-subtitle">${escapeHtml(a.owner_name)} (${escapeHtml(a.owner_email)}) &bull; ${escapeHtml(petsLine)}</p>
+                                ${renderProgressStepper(a.progress)}
+                                <p class="card-meta">
+                                    <strong>Service:</strong> ${escapeHtml(formatServiceType(a.service_type))} &bull;
+                                    <strong>Time:</strong> ${escapeHtml(formatDateTime(a.scheduled_at))}<br>
+                                    <strong>Doctor:</strong> ${escapeHtml(a.vet_name)} (${escapeHtml(a.clinic_name)})
+                                    ${a.assigned_by_name ? `<br><strong>Assigned By:</strong> ${escapeHtml(a.assigned_by_name)}` : " <em>(Awaiting Clinic Manager assignment)</em>"}<br>
+                                    <strong>Fees:</strong> Booking ${formatCurrency(a.booking_fee)} | Consult ${formatCurrency(a.consultation_fee)} |
+                                    <strong>Paid:</strong> ${formatCurrency(a.amount_paid)} | <strong>Due:</strong> ${formatCurrency(a.balance_due)}
+                                    ${a.booking_payment_url ? `<br><strong>Booking Link Sent:</strong> <code>${escapeHtml(a.booking_payment_url)}</code>` : ""}
+                                    ${a.full_payment_url ? `<br><strong>Full Payment Link Sent:</strong> <code>${escapeHtml(a.full_payment_url)}</code>` : ""}
+                                </p>
+
+                                ${canAssignDoctor && !isCancelled ? `
+                                    <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px; margin-top:10px;">
+                                        <strong style="font-size:0.86em; color:#0369a1;">Clinic Manager: Assign / Confirm Doctor</strong>
+                                        <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+                                            <select data-assign-vet-select="${a.id}" style="margin:0; flex:1 1 180px; padding:7px;">
+                                                ${vetOptions}
+                                            </select>
+                                            <button type="button" class="btn-link" style="background:#0369a1; padding:7px 12px;" data-assign-doctor-btn="${a.id}">
+                                                ${st === "requested" ? "Assign Doctor" : "Reassign Doctor"}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ` : ""}
+                            </div>
+
+                            <div class="card-actions">
+                                ${canManageFinance && !isCancelled && st === "doctor_assigned" ? `
+                                    <button type="button" class="btn-link" style="background:#6d28d9;" data-send-link-id="${a.id}" data-link-type="booking">
+                                        Send Booking Fee Payment Link (${formatCurrency(a.booking_fee)})
+                                    </button>
+                                ` : ""}
+                                ${canManageFinance && !isCancelled && st === "booking_link_sent" ? `
+                                    <button type="button" class="btn-secondary" data-fin-confirm-booking="${a.id}">
+                                        Confirm Booking Paid (${formatCurrency(a.booking_fee)})
+                                    </button>
+                                ` : ""}
+                                ${canManageFinance && !isCancelled && st === "booking_paid" ? `
+                                    <button type="button" class="btn-link" style="background:#6d28d9;" data-send-link-id="${a.id}" data-link-type="full">
+                                        Send Full Balance Payment Link (${formatCurrency(a.balance_due)})
+                                    </button>
+                                ` : ""}
+                                ${canManageFinance && !isCancelled && st === "full_link_sent" ? `
+                                    <button type="button" class="btn-secondary" data-fin-confirm-full="${a.id}">
+                                        Confirm Full Paid (${formatCurrency(a.balance_due)})
+                                    </button>
+                                ` : ""}
+                                ${a.booking_receipt_number ? `<button type="button" class="btn-secondary" data-dl-id="${a.id}" data-dl-type="booking">Booking Receipt</button>` : ""}
+                                ${a.full_receipt_number ? `<button type="button" class="btn-link" data-dl-id="${a.id}" data-dl-type="full">Full Receipt</button>` : ""}
+                                ${canAssignDoctor && a.status === "confirmed" ? `<button type="button" class="btn-secondary" data-appt-status="completed" data-appt-id="${a.id}">Mark Completed</button>` : ""}
+                            </div>
+                        </div>
+                    `;
+                }).join("");
+
+                list.querySelectorAll("[data-assign-doctor-btn]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const id = btn.dataset.assignDoctorBtn;
+                        const vetSel = list.querySelector(`[data-assign-vet-select="${id}"]`);
+                        try {
+                            const r = await apiFetch(`/api/appointments/${id}/assign-doctor`, {
+                                method: "POST",
+                                body: { vet_id: Number(vetSel.value) },
+                            });
+                            showBanner(globalBanner, "success", escapeHtml(r.message));
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                list.querySelectorAll("[data-send-link-id]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        try {
+                            const r = await apiFetch(`/api/appointments/${btn.dataset.sendLinkId}/send-payment-link`, {
+                                method: "POST",
+                                body: { link_type: btn.dataset.linkType },
+                            });
+                            showBanner(globalBanner, "success", escapeHtml(r.message));
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                list.querySelectorAll("[data-fin-confirm-booking]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        try {
+                            const r = await apiFetch(`/api/appointments/${btn.dataset.finConfirmBooking}/pay-booking`, {
+                                method: "POST",
+                                body: { payment_method: "card" },
+                            });
+                            showBanner(globalBanner, "success", escapeHtml(r.message));
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                list.querySelectorAll("[data-fin-confirm-full]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        try {
+                            const r = await apiFetch(`/api/appointments/${btn.dataset.finConfirmFull}/pay-full`, {
+                                method: "POST",
+                                body: { payment_method: "card" },
+                            });
+                            showBanner(globalBanner, "success", escapeHtml(r.message));
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                list.querySelectorAll("[data-dl-id]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        try {
+                            await downloadReceipt(Number(btn.dataset.dlId), btn.dataset.dlType, "html");
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+
+                list.querySelectorAll("[data-appt-status]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        try {
+                            await apiFetch(`/api/appointments/${btn.dataset.apptId}`, {
+                                method: "PATCH",
+                                body: { status: btn.dataset.apptStatus },
+                            });
+                            showBanner(globalBanner, "success", `Appointment marked as ${escapeHtml(btn.dataset.apptStatus)}.`);
+                            await loadAllForRole(currentUser);
+                        } catch (err) {
+                            showBanner(globalBanner, "error", escapeHtml(err.message));
+                        }
+                    });
+                });
+            }
+
+            async function loadPayments() {
+                const res = await apiFetch("/api/dashboard/payments");
+                const tbody = document.getElementById("payments-tbody");
+                const rows = res.payments || [];
+                if (!rows.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#666;">No payment transactions recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map((p) => `
+                    <tr>
+                        <td><code>${escapeHtml(p.receipt_number)}</code></td>
+                        <td><strong>${escapeHtml(p.reference_code)}</strong></td>
+                        <td>${escapeHtml(p.owner_name)} (${escapeHtml(p.pet_name)})</td>
+                        <td><span class="badge ${p.payment_type === "full_payment" ? "" : "badge-blue"}">${escapeHtml(p.payment_type === "full_payment" ? "Full Payment" : "Booking Fee")}</span></td>
+                        <td>${escapeHtml(p.payment_method)}</td>
+                        <td><strong>${formatCurrency(p.amount)}</strong></td>
+                        <td>${escapeHtml(formatDateTime(p.created_at))}</td>
+                    </tr>
+                `).join("");
+            }
+
+            async function loadEmergencies() {
+                const res = await apiFetch("/api/emergencies");
+                const list = document.getElementById("dash-emergencies-list");
+                const items = res.emergencies || [];
+                if (!items.length) {
+                    list.innerHTML = '<div class="empty-state">No emergency tickets right now.</div>';
+                    return;
+                }
+                list.innerHTML = items.map((e) => `
+                    <div class="item-card">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                <h3 style="margin:0; color:#b91c1c;">${escapeHtml(e.ticket_code)}</h3>
+                                <span class="badge badge-red">${escapeHtml(e.severity.toUpperCase())} &bull; ${escapeHtml(e.status.toUpperCase())}</span>
+                            </div>
+                            <p class="card-meta">
+                                <strong>Pet:</strong> ${escapeHtml(e.pet_name)} (${escapeHtml(e.pet_species)})<br>
+                                <strong>Owner:</strong> ${escapeHtml(e.owner_name)} (${escapeHtml(e.owner_phone)})<br>
+                                <strong>Location:</strong> ${escapeHtml(e.location)}<br>
+                                <strong>Symptoms:</strong> ${escapeHtml(e.symptoms)}
+                            </p>
+                        </div>
+                        <div class="card-actions">
+                            ${e.status !== "dispatched" && e.status !== "resolved" ? `<button type="button" class="btn-secondary" data-emg-id="${e.id}" data-emg-st="dispatched">Dispatch</button>` : ""}
+                            ${e.status !== "resolved" ? `<button type="button" class="btn-link" data-emg-id="${e.id}" data-emg-st="resolved">Resolve</button>` : ""}
+                        </div>
+                    </div>
+                `).join("");
+
+                list.querySelectorAll("[data-emg-id]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        await apiFetch(`/api/emergencies/${btn.dataset.emgId}`, {
+                            method: "PATCH",
+                            body: { status: btn.dataset.emgSt },
+                        });
+                        showBanner(globalBanner, "success", `Emergency ticket updated to ${escapeHtml(btn.dataset.emgSt)}.`);
+                        await loadAllForRole(currentUser);
+                    });
+                });
+            }
+
+            async function loadContacts() {
+                const res = await apiFetch("/api/contact");
+                const list = document.getElementById("dash-contacts-list");
+                const msgs = res.messages || [];
+                if (!msgs.length) {
+                    list.innerHTML = '<div class="empty-state">No contact form inquiries yet.</div>';
+                    return;
+                }
+                list.innerHTML = msgs.map((m) => `
+                    <div class="item-card">
+                        <div>
+                            <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                <h3 style="margin:0;">#${m.id}: ${escapeHtml(m.subject)}</h3>
+                                <span class="badge ${m.status === "resolved" ? "" : "badge-amber"}">${escapeHtml(m.status.toUpperCase())}</span>
+                            </div>
+                            <p class="card-subtitle">${escapeHtml(m.name)} (${escapeHtml(m.email)})</p>
+                            <p class="card-meta">${escapeHtml(m.message)}</p>
+                        </div>
+                        ${m.status !== "resolved" ? `
+                            <div class="card-actions">
+                                <button type="button" class="btn-link" data-resolve-msg="${m.id}">Mark Resolved</button>
+                            </div>
+                        ` : ""}
+                    </div>
+                `).join("");
+
+                list.querySelectorAll("[data-resolve-msg]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        await apiFetch(`/api/contact/${btn.dataset.resolveMsg}`, {
+                            method: "PATCH",
+                            body: { status: "resolved" },
+                        });
+                        showBanner(globalBanner, "success", "Contact inquiry marked resolved.");
+                        await loadAllForRole(currentUser);
+                    });
+                });
+            }
+
+            async function loadSupplies(role) {
+                const res = await apiFetch("/api/dashboard/supplies");
+                cachedSupplies = res.supplies || [];
+                const canEditSupply = role === "admin" || role === "medical_supplier";
+                document.getElementById("create-supply-form").classList.toggle("hidden", !canEditSupply);
+
+                // Populate order dropdown for admin/staff
+                const ordSelect = document.getElementById("ord-supply");
+                if (ordSelect) {
+                    ordSelect.innerHTML = cachedSupplies.map((s) =>
+                        `<option value="${s.id}">${escapeHtml(s.sku)} — ${escapeHtml(s.name)} (Stock: ${s.stock_quantity}, ${formatCurrency(s.unit_price)}/unit)</option>`
+                    ).join("");
+                }
+
+                const list = document.getElementById("dash-supplies-list");
+                if (!cachedSupplies.length) {
+                    list.innerHTML = '<div class="empty-state">No medical supplies in catalog yet.</div>';
+                    return;
+                }
+
+                list.innerHTML = cachedSupplies.map((s) => {
+                    const stClass = s.status === "out_of_stock" ? "badge-red" : s.status === "low_stock" ? "badge-amber" : "";
+                    return `
+                        <div class="item-card">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                    <h3 style="margin:0;">${escapeHtml(s.name)}</h3>
+                                    <span class="badge ${stClass}">${escapeHtml(s.status.replace(/_/g, " ").toUpperCase())}</span>
+                                </div>
+                                <p class="card-subtitle">SKU: <code>${escapeHtml(s.sku)}</code> &bull; ${escapeHtml(s.category)}</p>
+                                <p class="card-meta">
+                                    <strong>Supplier:</strong> ${escapeHtml(s.supplier_name)}<br>
+                                    <strong>Unit Price:</strong> ${formatCurrency(s.unit_price)} &bull;
+                                    <strong>In Stock:</strong> <strong>${s.stock_quantity}</strong> (Reorder at ${s.reorder_level})
+                                    ${s.expiry_date ? `<br><strong>Expiry:</strong> ${escapeHtml(s.expiry_date)}` : ""}
+                                </p>
+                            </div>
+                            ${canEditSupply ? `
+                                <div class="card-actions">
+                                    <button type="button" class="btn-secondary" data-restock-id="${s.id}" data-cur-qty="${s.stock_quantity}">+10 Stock</button>
+                                    <button type="button" class="btn-danger" data-del-sup="${s.id}">Delete</button>
+                                </div>
+                            ` : ""}
+                        </div>
+                    `;
+                }).join("");
+
+                list.querySelectorAll("[data-restock-id]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const newQty = Number(btn.dataset.curQty) + 10;
+                        await apiFetch(`/api/dashboard/supplies/${btn.dataset.restockId}`, {
+                            method: "PATCH",
+                            body: { stock_quantity: newQty },
+                        });
+                        showBanner(globalBanner, "success", `Updated stock quantity to ${newQty}.`);
+                        await loadAllForRole(currentUser);
+                    });
+                });
+
+                list.querySelectorAll("[data-del-sup]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        await apiFetch(`/api/dashboard/supplies/${btn.dataset.delSup}`, { method: "DELETE" });
+                        showBanner(globalBanner, "info", "Medical supply removed.");
+                        await loadAllForRole(currentUser);
+                    });
+                });
+            }
+
+            async function loadSupplyOrders(role) {
+                const canOrder = role === "admin" || role === "clinic_manager" || role === "staff";
+                const canFulfill = role === "admin" || role === "medical_supplier";
+                document.getElementById("create-order-form").classList.toggle("hidden", !canOrder);
+
+                const res = await apiFetch("/api/dashboard/supply-orders");
+                const list = document.getElementById("dash-orders-list");
+                const orders = res.orders || [];
+                if (!orders.length) {
+                    list.innerHTML = '<div class="empty-state">No supply restock orders placed yet.</div>';
+                    return;
+                }
+
+                list.innerHTML = orders.map((o) => {
+                    const stClass = o.status === "delivered" ? "" : o.status === "cancelled" ? "badge-red" : o.status === "shipped" ? "badge-blue" : "badge-amber";
+                    return `
+                        <div class="item-card">
+                            <div>
+                                <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+                                    <h3 style="margin:0;">${escapeHtml(o.order_code)} &mdash; ${escapeHtml(o.supply_name)}</h3>
+                                    <span class="badge ${stClass}">${escapeHtml(o.status.toUpperCase())}</span>
+                                </div>
+                                <p class="card-subtitle">SKU: <code>${escapeHtml(o.sku)}</code> &bull; Supplier: ${escapeHtml(o.supplier_name)}</p>
+                                <p class="card-meta">
+                                    <strong>Quantity:</strong> ${o.quantity} units &times; ${formatCurrency(o.unit_price)} = <strong>${formatCurrency(o.total_cost)}</strong><br>
+                                    <strong>Requested By:</strong> ${escapeHtml(o.requested_by_name || "Clinic")}<br>
+                                    ${o.notes ? `<strong>Notes:</strong> ${escapeHtml(o.notes)}<br>` : ""}
+                                    <small style="color:#666;">Updated: ${escapeHtml(formatDateTime(o.updated_at))}</small>
+                                </p>
+                            </div>
+                            ${canFulfill && o.status !== "delivered" && o.status !== "cancelled" ? `
+                                <div class="card-actions">
+                                    ${o.status === "pending" ? `<button type="button" class="btn-secondary" data-ord-id="${o.id}" data-ord-st="approved">Approve</button>` : ""}
+                                    ${o.status !== "shipped" ? `<button type="button" class="btn-secondary" data-ord-id="${o.id}" data-ord-st="shipped">Mark Shipped</button>` : ""}
+                                    <button type="button" class="btn-link" data-ord-id="${o.id}" data-ord-st="delivered">Mark Delivered (+Stock)</button>
+                                </div>
+                            ` : ""}
+                        </div>
+                    `;
+                }).join("");
+
+                list.querySelectorAll("[data-ord-id]").forEach((btn) => {
+                    btn.addEventListener("click", async () => {
+                        const r = await apiFetch(`/api/dashboard/supply-orders/${btn.dataset.ordId}`, {
+                            method: "PATCH",
+                            body: { status: btn.dataset.ordSt },
+                        });
+                        showBanner(globalBanner, "success", escapeHtml(r.message));
+                        await loadAllForRole(currentUser);
+                    });
+                });
+            }
+
+            // Form handlers
+            document.getElementById("create-user-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(globalBanner);
+                try {
+                    const r = await apiFetch("/api/dashboard/users", {
+                        method: "POST",
+                        body: {
+                            name: document.getElementById("cu-name").value.trim(),
+                            email: document.getElementById("cu-email").value.trim(),
+                            phone: document.getElementById("cu-phone").value.trim(),
+                            role: document.getElementById("cu-role").value,
+                            password: document.getElementById("cu-password").value,
+                        },
+                    });
+                    e.target.reset();
+                    showBanner(globalBanner, "success", escapeHtml(r.message));
+                    await loadAllForRole(currentUser);
+                } catch (err) {
+                    showBanner(globalBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            document.getElementById("create-supply-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(globalBanner);
+                try {
+                    const r = await apiFetch("/api/dashboard/supplies", {
+                        method: "POST",
+                        body: {
+                            sku: document.getElementById("sup-sku").value.trim(),
+                            name: document.getElementById("sup-name").value.trim(),
+                            category: document.getElementById("sup-cat").value,
+                            unit_price: Number(document.getElementById("sup-price").value),
+                            stock_quantity: Number(document.getElementById("sup-qty").value),
+                            reorder_level: Number(document.getElementById("sup-reorder").value),
+                            expiry_date: document.getElementById("sup-expiry").value,
+                        },
+                    });
+                    e.target.reset();
+                    document.getElementById("sup-reorder").value = "10";
+                    showBanner(globalBanner, "success", escapeHtml(r.message));
+                    await loadAllForRole(currentUser);
+                } catch (err) {
+                    showBanner(globalBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            document.getElementById("create-order-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(globalBanner);
+                try {
+                    const r = await apiFetch("/api/dashboard/supply-orders", {
+                        method: "POST",
+                        body: {
+                            supply_id: Number(document.getElementById("ord-supply").value),
+                            quantity: Number(document.getElementById("ord-qty").value),
+                            notes: document.getElementById("ord-notes").value.trim(),
+                        },
+                    });
+                    document.getElementById("ord-notes").value = "";
+                    showBanner(globalBanner, "success", `${escapeHtml(r.message)} (${escapeHtml(r.order.order_code)})`);
+                    await loadAllForRole(currentUser);
+                } catch (err) {
+                    showBanner(globalBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            async function loadMedicalRecordsSummary() {
+                const [summaryRes, customersRes, vetsRes] = await Promise.all([
+                    apiFetch("/api/dashboard/records-summary"),
+                    apiFetch("/api/dashboard/customers"),
+                    apiFetch("/api/vets"),
+                ]);
+
+                const s = summaryRes.summary || {};
+                document.getElementById("records-summary-kpis").innerHTML = [
+                    { label: "Total Interventions", value: s.total_records || 0, cls: "" },
+                    { label: "Pets Treated", value: s.unique_pets_treated || 0, cls: "kpi-blue" },
+                    { label: "Registered Owners", value: s.registered_customers_with_records || 0, cls: "" },
+                    { label: "Vaccines Logged", value: s.vaccines_administered_entries || 0, cls: "kpi-blue" },
+                    { label: "Vaccines Due (30d)", value: s.vaccines_due_soon_30d || 0, cls: "kpi-amber" },
+                    { label: "Vaccines Overdue", value: s.vaccines_overdue || 0, cls: "kpi-alert" },
+                ].map((c) => `
+                    <div class="kpi-card ${c.cls}">
+                        <div class="kpi-label">${escapeHtml(c.label)}</div>
+                        <div class="kpi-value">${escapeHtml(c.value)}</div>
+                    </div>
+                `).join("");
+
+                const ailments = summaryRes.top_ailments || [];
+                document.getElementById("records-top-ailments").innerHTML = ailments.length
+                    ? ailments.map((a) => `
+                        <div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #f1f5f9;">
+                            <span>${escapeHtml(a.ailment)}</span>
+                            <span class="badge">${a.count} case${a.count === 1 ? "" : "s"}</span>
+                        </div>
+                    `).join("")
+                    : '<p style="color:#666;">No ailments recorded yet.</p>';
+
+                const docs = summaryRes.doctors_summary || [];
+                document.getElementById("records-doctors-summary").innerHTML = docs.length
+                    ? docs.map((d) => `
+                        <div style="display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid #f1f5f9;">
+                            <span><strong>${escapeHtml(d.doctor_name)}</strong>${d.clinic_name ? " &mdash; " + escapeHtml(d.clinic_name) : ""}</span>
+                            <span class="badge badge-blue">${d.records_count} record${d.records_count === 1 ? "" : "s"}</span>
+                        </div>
+                    `).join("")
+                    : '<p style="color:#666;">No doctor activity yet.</p>';
+
+                const petRows = summaryRes.pet_summaries || [];
+                const tbody = document.getElementById("records-summary-tbody");
+                if (!petRows.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#666;">No medical records logged yet.</td></tr>';
+                } else {
+                    tbody.innerHTML = petRows.map((p) => {
+                        const vaxCls = p.vaccine_status === "overdue" ? "badge-red" : p.vaccine_status === "due_soon" ? "badge-amber" : p.vaccine_status === "upcoming" ? "" : "badge-gray";
+                        const vaxLabel = p.vaccine_status === "overdue" ? "OVERDUE" : p.vaccine_status === "due_soon" ? "DUE SOON" : p.vaccine_status === "upcoming" ? "UPCOMING" : "NONE";
+                        return `
+                            <tr>
+                                <td><strong>${escapeHtml(p.owner_name)}</strong><br><small style="color:#666;">${escapeHtml(p.owner_email)}</small></td>
+                                <td><strong>${escapeHtml(p.pet_name)}</strong> (${escapeHtml(p.pet_species)})<br><small>Age: ${escapeHtml(p.latest_age)}</small></td>
+                                <td><span class="badge badge-blue">${p.total_interventions}</span></td>
+                                <td><strong>${escapeHtml(p.latest_ailment)}</strong><br><small style="color:#444;">${escapeHtml(p.latest_intervention)}</small></td>
+                                <td>${escapeHtml(p.last_vaccines_given)}</td>
+                                <td>
+                                    ${p.next_vaccine_date ? `<strong>${escapeHtml(p.next_vaccine_date)}</strong>` : "—"}
+                                    <span class="badge ${vaxCls}" style="margin-left:4px;">${vaxLabel}</span>
+                                    ${p.next_vaccine_notes ? `<br><small style="color:#555;">${escapeHtml(p.next_vaccine_notes)}</small>` : ""}
+                                </td>
+                                <td><strong>${escapeHtml(p.last_doctor)}</strong><br><small style="color:#555;">${escapeHtml(formatDateTime(p.last_visit_datetime))}</small></td>
+                                <td>
+                                    <button type="button" class="btn-secondary" style="padding:6px 10px; font-size:0.82em;" data-dl-book-owner="${p.owner_id}" data-dl-book-pet="${escapeHtml(p.pet_name)}">
+                                        Download
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join("");
+
+                    tbody.querySelectorAll("[data-dl-book-owner]").forEach((btn) => {
+                        btn.addEventListener("click", async () => {
+                            try {
+                                await downloadRecordsBook(btn.dataset.dlBookPet, btn.dataset.dlBookOwner);
+                            } catch (err) {
+                                showBanner(globalBanner, "error", escapeHtml(err.message));
+                            }
+                        });
+                    });
+                }
+
+                // Populate customer, pet, and vet dropdowns for logging new records
+                cachedCustomers = customersRes.customers || [];
+                const ownerSel = document.getElementById("mr-owner");
+                const prevOwner = ownerSel.value;
+                ownerSel.innerHTML = cachedCustomers.map((c) =>
+                    `<option value="${c.id}">${escapeHtml(c.name)} (${escapeHtml(c.email)})</option>`
+                ).join("");
+                if (prevOwner && cachedCustomers.some((c) => String(c.id) === String(prevOwner))) {
+                    ownerSel.value = prevOwner;
+                }
+                syncCustomerPetsDropdown();
+
+                const vetSel = document.getElementById("mr-vet");
+                const vets = vetsRes.vets || [];
+                const prevVet = vetSel.value;
+                vetSel.innerHTML = vets.map((v) =>
+                    `<option value="${v.id}">${escapeHtml(v.name)} — ${escapeHtml(v.clinic_name)}</option>`
+                ).join("");
+                if (prevVet && vets.some((v) => String(v.id) === String(prevVet))) {
+                    vetSel.value = prevVet;
+                }
+
+                const visitDtInput = document.getElementById("mr-visit-dt");
+                if (!visitDtInput.value) {
+                    const d = new Date();
+                    const p2 = (n) => String(n).padStart(2, "0");
+                    visitDtInput.value = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+                }
+            }
+
+            function syncCustomerPetsDropdown() {
+                const ownerId = document.getElementById("mr-owner").value;
+                const petSel = document.getElementById("mr-pet-select");
+                const cust = cachedCustomers.find((c) => String(c.id) === String(ownerId));
+                const pets = (cust && cust.pets) ? cust.pets : [];
+                petSel.innerHTML = '<option value="">-- Enter manually --</option>' +
+                    pets.map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${escapeHtml(p.species)}${p.age_years !== null ? ", " + p.age_years + " yrs" : ""})</option>`).join("");
+            }
+
+            document.getElementById("mr-owner").addEventListener("change", syncCustomerPetsDropdown);
+            document.getElementById("mr-pet-select").addEventListener("change", () => {
+                const ownerId = document.getElementById("mr-owner").value;
+                const petId = document.getElementById("mr-pet-select").value;
+                const cust = cachedCustomers.find((c) => String(c.id) === String(ownerId));
+                const pet = (cust && cust.pets || []).find((p) => String(p.id) === String(petId));
+                if (pet) {
+                    document.getElementById("mr-pet-name").value = pet.name;
+                    setBreedValue(
+                        document.getElementById("mr-pet-species"),
+                        document.getElementById("mr-pet-breed"),
+                        pet.species,
+                        pet.breed || ""
+                    );
+                    if (pet.age_years !== null && pet.age_years !== undefined) {
+                        document.getElementById("mr-age").value = `${pet.age_years} years`;
+                    }
+                }
+            });
+
+            document.getElementById("create-record-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(globalBanner);
+                const payload = {
+                    owner_id: Number(document.getElementById("mr-owner").value),
+                    vet_id: Number(document.getElementById("mr-vet").value),
+                    pet_name: document.getElementById("mr-pet-name").value.trim(),
+                    pet_species: document.getElementById("mr-pet-species").value,
+                    pet_breed: getSelectedBreed(document.getElementById("mr-pet-breed")),
+                    pet_age_at_visit: document.getElementById("mr-age").value.trim(),
+                    visit_datetime: document.getElementById("mr-visit-dt").value,
+                    ailment: document.getElementById("mr-ailment").value.trim(),
+                    intervention: document.getElementById("mr-intervention").value.trim(),
+                    vaccines_given: document.getElementById("mr-vaccines").value.trim(),
+                    next_vaccine_date: document.getElementById("mr-next-vax-date").value,
+                    next_vaccine_notes: document.getElementById("mr-next-vax-notes").value.trim(),
+                };
+                const savedPetId = document.getElementById("mr-pet-select").value;
+                if (savedPetId) payload.pet_id = Number(savedPetId);
+
+                try {
+                    const r = await apiFetch("/api/records", { method: "POST", body: payload });
+                    showBanner(globalBanner, "success", `${escapeHtml(r.message)} (${escapeHtml(r.record.record_code)})`);
+                    document.getElementById("mr-ailment").value = "";
+                    document.getElementById("mr-intervention").value = "";
+                    document.getElementById("mr-vaccines").value = "";
+                    document.getElementById("mr-next-vax-date").value = "";
+                    document.getElementById("mr-next-vax-notes").value = "";
+                    await loadAllForRole(currentUser);
+                } catch (err) {
+                    showBanner(globalBanner, "error", escapeHtml(err.message));
+                }
+            });
+
+            async function loadAllForRole(user) {
+                const role = user.role;
+                const ovRes = await apiFetch("/api/dashboard/overview");
+                renderKpis(ovRes.overview, role);
+
+                const tasks = [];
+                if (role === "admin" || role === "clinic_manager" || role === "staff" || role === "medical_supplier") {
+                    tasks.push(loadSupplies(role), loadSupplyOrders(role));
+                }
+                if (role === "admin" || role === "clinic_manager" || role === "finance_manager" || role === "staff") {
+                    tasks.push(loadBookings(role));
+                }
+                if (role === "admin" || role === "finance_manager") {
+                    tasks.push(loadPayments());
+                }
+                if (role === "admin" || role === "clinic_manager" || role === "staff") {
+                    tasks.push(loadMedicalRecordsSummary(), loadEmergencies(), loadContacts());
+                }
+                if (role === "admin") {
+                    tasks.push(loadUsers());
+                }
+                await Promise.all(tasks);
+            }
+
+            async function bootDashboard(user) {
+                currentUser = user;
+                authGate.classList.add("hidden");
+                dashMain.classList.remove("hidden");
+
+                const roleTitles = {
+                    admin: "Administrator — Runs the entire website: full access to users & roles, doctor assignments, finance payment links, records, emergencies, and medical supplies.",
+                    clinic_manager: "Clinic Manager — Reviews customer booking requests, assigns attending doctors, manages medical records, 24/7 emergencies, and clinic restock orders.",
+                    finance_manager: "Finance Manager — Verifies doctor-assigned bookings, sends booking & full payment links to customers, confirms payments, and audits receipts.",
+                    staff: "Clinic Staff — Assists with doctor assignments, medical records, 24/7 emergencies, and supply restock requests.",
+                    medical_supplier: "Medical Supplier — Manages veterinary medical supply catalog, inventory levels, and fulfills clinic restock orders.",
+                };
+                dashWelcome.textContent = `${user.name} (${user.role.replace(/_/g, " ").toUpperCase()})`;
+                dashRoleDesc.textContent = roleTitles[user.role] || "";
+
+                const tabs = roleTabs(user.role);
+                tabsBar.innerHTML = tabs.map(([key, label]) =>
+                    `<button type="button" class="chip-btn" data-tab="${key}">${escapeHtml(label)}</button>`
+                ).join("");
+                tabsBar.querySelectorAll("button[data-tab]").forEach((btn) => {
+                    btn.addEventListener("click", () => selectTab(btn.dataset.tab));
+                });
+
+                selectTab(activeTab && tabs.some(([k]) => k === activeTab) ? activeTab : tabs[0][0]);
+                await loadAllForRole(user);
+            }
+
+            refreshSessionUser().then((user) => {
+                if (user && ALLOWED_ROLES.has(user.role)) {
+                    bootDashboard(user);
+                } else if (user) {
+                    gateMsg.innerHTML = `You are currently signed in as <strong>${escapeHtml(user.name)}</strong> (${escapeHtml(user.role)}). Please sign in below with an <strong>Admin</strong>, <strong>Staff</strong>, or <strong>Medical Supplier</strong> account.`;
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

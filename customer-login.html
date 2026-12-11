@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Customer Portal Login – sign in or register as a pet owner to book appointments, pay fees, and view your Pet Medical Records Book.">
+    <title>Customer Login - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html" class="active">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="portal-login-shell">
+            <div class="portal-login-header theme-customer">
+                <span class="portal-role-tag">Customer Portal</span>
+                <h1>Pet Owner Sign In</h1>
+                <p>Book vet visits, download booking &amp; full payment receipts, and open your Pet Medical Records Book.</p>
+            </div>
+
+            <div class="portal-login-body">
+                <div class="tabs-inline" style="justify-content:center;">
+                    <button type="button" class="chip-btn active" id="tab-login">Sign In</button>
+                    <button type="button" class="chip-btn" id="tab-register">Create Customer Account</button>
+                </div>
+
+                <form id="cust-login-form">
+                    <label for="cust-email">Email Address</label>
+                    <input type="email" id="cust-email" required placeholder="owner@tether.vet" autocomplete="email">
+
+                    <label for="cust-password">Password</label>
+                    <input type="password" id="cust-password" required placeholder="Enter your password" autocomplete="current-password">
+
+                    <button type="submit" style="width:100%;">Sign In as Customer</button>
+                    <button type="button" id="fill-demo-owner" class="btn-secondary" style="width:100%; margin-top:10px;">
+                        Fill Demo Customer (Jordan Carter)
+                    </button>
+                </form>
+
+                <form id="cust-register-form" class="hidden">
+                    <label for="reg-name">Full Name</label>
+                    <input type="text" id="reg-name" required placeholder="Alex Rivera">
+
+                    <label for="reg-email">Email Address</label>
+                    <input type="email" id="reg-email" required placeholder="alex@example.com">
+
+                    <label for="reg-phone">Phone Number</label>
+                    <input type="tel" id="reg-phone" placeholder="(123) 555-0190">
+
+                    <label for="reg-role">Account Type</label>
+                    <select id="reg-role">
+                        <option value="pet_owner">Pet Owner (Customer)</option>
+                        <option value="vet">Veterinarian</option>
+                    </select>
+
+                    <label for="reg-password">Password (min 8 chars, upper, lower, number &amp; symbol)</label>
+                    <input type="password" id="reg-password" required minlength="8" data-validate-strength="true" autocomplete="new-password" placeholder="e.g. PetCare2026!">
+
+                    <button type="submit" style="width:100%;">Create Customer Account</button>
+                </form>
+
+                <div id="cust-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+                <div class="portal-switcher">
+                    <div>Not a customer? Switch to your dedicated Tether portal:</div>
+                    <div class="portal-switcher-links">
+                        <a href="clinic-manager-login.html">Clinic Manager</a>
+                        <a href="finance-login.html">Finance Manager</a>
+                        <a href="admin-login.html">Admin Login</a>
+                        <a href="supplier-login.html">Medical Supplier</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, setAuth, escapeHtml, showBanner, hideBanner } = window.TetherApp;
+
+            const params = new URLSearchParams(window.location.search);
+            const nextPage = params.get("next") || "account.html";
+            const tabLogin = document.getElementById("tab-login");
+            const tabRegister = document.getElementById("tab-register");
+            const loginForm = document.getElementById("cust-login-form");
+            const regForm = document.getElementById("cust-register-form");
+            const banner = document.getElementById("cust-banner");
+
+            const ROLE_PORTAL = {
+                admin: ["Admin Login", "admin-login.html"],
+                clinic_manager: ["Clinic Manager Login", "clinic-manager-login.html"],
+                finance_manager: ["Finance Manager Login", "finance-login.html"],
+                staff: ["Staff Login", "staff-login.html"],
+                medical_supplier: ["Medical Supplier Login", "supplier-login.html"],
+            };
+
+            function switchTab(mode) {
+                hideBanner(banner);
+                const isLogin = mode === "login";
+                tabLogin.classList.toggle("active", isLogin);
+                tabRegister.classList.toggle("active", !isLogin);
+                loginForm.classList.toggle("hidden", !isLogin);
+                regForm.classList.toggle("hidden", isLogin);
+            }
+            tabLogin.addEventListener("click", () => switchTab("login"));
+            tabRegister.addEventListener("click", () => switchTab("register"));
+            if (params.get("tab") === "register") switchTab("register");
+
+            document.getElementById("fill-demo-owner").addEventListener("click", () => {
+                document.getElementById("cust-email").value = "owner@tether.vet";
+                document.getElementById("cust-password").value = "TetherOwner123!";
+            });
+
+            function safeNext() {
+                return /^[a-z0-9._-]+(\?[a-z0-9._=&%-]*)?$/i.test(nextPage) ? nextPage : "account.html";
+            }
+
+            loginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(banner);
+                try {
+                    const res = await apiFetch("/api/auth/login", {
+                        method: "POST",
+                        body: {
+                            email: document.getElementById("cust-email").value.trim(),
+                            password: document.getElementById("cust-password").value,
+                        },
+                    });
+                    if (ROLE_PORTAL[res.user.role]) {
+                        const [label, href] = ROLE_PORTAL[res.user.role];
+                        showBanner(
+                            banner,
+                            "error",
+                            `This account is registered as <strong>${escapeHtml(res.user.role.replace("_", " "))}</strong>. Please sign in through the <a href="${href}">${label}</a> page.`
+                        );
+                        return;
+                    }
+                    setAuth(res.token, res.user);
+                    window.location.href = safeNext();
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+
+            regForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(banner);
+                try {
+                    const res = await apiFetch("/api/auth/register", {
+                        method: "POST",
+                        body: {
+                            name: document.getElementById("reg-name").value.trim(),
+                            email: document.getElementById("reg-email").value.trim(),
+                            phone: document.getElementById("reg-phone").value.trim(),
+                            role: document.getElementById("reg-role").value,
+                            password: document.getElementById("reg-password").value,
+                        },
+                    });
+                    setAuth(res.token, res.user);
+                    window.location.href = safeNext();
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

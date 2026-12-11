@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether Administrator Login – executive access for platform users, finances, medical records summaries, and clinic operations.">
+    <title>Admin Login - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency">24/7 ER</a>
+                <a href="admin.html" class="active">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <div class="portal-login-shell">
+            <div class="portal-login-header theme-admin">
+                <span class="portal-role-tag">Administrator Portal</span>
+                <h1>Admin Sign In</h1>
+                <p>Full platform governance: user roles, revenue &amp; payment ledgers, summarized medical records, and supply oversight.</p>
+            </div>
+
+            <div class="portal-login-body">
+                <form id="admin-login-form">
+                    <label for="admin-email">Administrator Email</label>
+                    <input type="email" id="admin-email" required placeholder="admin@tether.vet" autocomplete="email">
+
+                    <label for="admin-password">Password</label>
+                    <input type="password" id="admin-password" required placeholder="Enter administrator password" autocomplete="current-password">
+
+                    <button type="submit" style="width:100%; background:#1e293b;">Sign In to Admin Dashboard</button>
+                    <button type="button" id="fill-demo-admin" class="btn-secondary" style="width:100%; margin-top:10px;">
+                        Fill Demo Admin Credentials
+                    </button>
+                </form>
+
+                <div id="admin-banner" class="status-banner" role="status" aria-live="polite"></div>
+
+                <div class="portal-switcher">
+                    <div>Switch login portal:</div>
+                    <div class="portal-switcher-links">
+                        <a href="customer-login.html">Customer Login</a>
+                        <a href="clinic-manager-login.html">Clinic Manager</a>
+                        <a href="finance-login.html">Finance Manager</a>
+                        <a href="supplier-login.html">Medical Supplier</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, setAuth, escapeHtml, showBanner, hideBanner } = window.TetherApp;
+            const form = document.getElementById("admin-login-form");
+            const banner = document.getElementById("admin-banner");
+
+            const ROLE_LINKS = {
+                clinic_manager: ["Clinic Manager Login", "clinic-manager-login.html"],
+                finance_manager: ["Finance Manager Login", "finance-login.html"],
+                staff: ["Staff Login", "staff-login.html"],
+                medical_supplier: ["Medical Supplier Login", "supplier-login.html"],
+                pet_owner: ["Customer Login", "customer-login.html"],
+                vet: ["Customer Login", "customer-login.html"],
+            };
+
+            document.getElementById("fill-demo-admin").addEventListener("click", () => {
+                document.getElementById("admin-email").value = "admin@tether.vet";
+                document.getElementById("admin-password").value = "TetherAdmin123!";
+            });
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(banner);
+                try {
+                    const res = await apiFetch("/api/auth/login", {
+                        method: "POST",
+                        body: {
+                            email: document.getElementById("admin-email").value.trim(),
+                            password: document.getElementById("admin-password").value,
+                        },
+                    });
+                    if (res.user.role !== "admin") {
+                        const [label, href] = ROLE_LINKS[res.user.role] || ["Customer Login", "customer-login.html"];
+                        showBanner(
+                            banner,
+                            "error",
+                            `Access restricted to Administrators. Your account role is <strong>${escapeHtml(res.user.role)}</strong> — please use <a href="${href}">${label}</a>.`
+                        );
+                        return;
+                    }
+                    setAuth(res.token, res.user);
+                    window.location.href = "admin.html";
+                } catch (err) {
+                    showBanner(banner, "error", escapeHtml(err.message));
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>

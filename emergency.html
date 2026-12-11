@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Tether 24/7 Emergency Support – submit an urgent pet triage ticket and get immediately matched with an on-call emergency clinic.">
+    <title>24/7 Emergency Support - Tether</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <nav>
+        <div class="nav-container">
+            <a href="index.html"><img src="images/Tether.png" alt="Tether Logo" class="nav-logo"></a>
+            <div class="nav-links">
+                <a href="index.html">Home</a>
+                <a href="services.html">Services</a>
+                <a href="vets.html">Vets</a>
+                <a href="appointments.html">Book</a>
+                <a href="records.html">Records</a>
+                <a href="resources.html">Resources</a>
+                <a href="emergency.html" class="nav-emergency active">24/7 ER</a>
+                <a href="admin.html">Dashboard</a>
+                <a href="account.html">Account</a>
+                <a href="about.html">About</a>
+                <a href="contact.html">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="page-section emergency-section">
+            <div class="page-header">
+                <h1 style="color:#991b1b;">24/7 Pet Emergency Triage</h1>
+                <p style="color:#7f1d1d;">Submit urgent symptoms below for immediate triage guidance and instant matching with an on-call 24/7 emergency veterinary hospital.</p>
+            </div>
+
+            <div class="panel-card wide-form">
+                <h3 style="color:#b91c1c;">Submit an Urgent Emergency Ticket</h3>
+                <form id="emergency-form" style="max-width:100%; margin:0; padding:0; background:transparent; box-shadow:none;">
+                    <div class="form-grid">
+                        <div class="form-field">
+                            <label for="emg-owner">Your Name</label>
+                            <input type="text" id="emg-owner" required placeholder="Jamie Fox">
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-phone">Callback Phone Number</label>
+                            <input type="tel" id="emg-phone" required placeholder="(123) 555-8811">
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-pet-name">Pet's Name</label>
+                            <input type="text" id="emg-pet-name" required placeholder="Buddy">
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-species">Species</label>
+                            <select id="emg-species" required>
+                                <option value="Dog">Dog</option>
+                                <option value="Cat">Cat</option>
+                                <option value="Bird">Bird</option>
+                                <option value="Rabbit">Rabbit</option>
+                                <option value="Reptile">Reptile</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-breed">Breed</label>
+                            <select id="emg-breed" data-breed-for="emg-species">
+                                <option value="">Loading breeds...</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-severity">Severity Level</label>
+                            <select id="emg-severity" required>
+                                <option value="critical">Critical — Life-threatening (breathing, collapse, toxin, seizure)</option>
+                                <option value="urgent" selected>Urgent — Needs rapid vet attention today</option>
+                                <option value="moderate">Moderate — Concerning symptoms, stable right now</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="emg-location">Your Current Neighborhood / Address</label>
+                            <input type="text" id="emg-location" required placeholder="Vet City - Downtown">
+                        </div>
+                        <div class="form-field full-width">
+                            <label for="emg-symptoms">Describe Symptoms &amp; When They Started</label>
+                            <textarea id="emg-symptoms" rows="4" required placeholder="Describe breathing, bleeding, toxin exposure, vomiting, or injury..."></textarea>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn-danger" id="emg-submit-btn" style="margin-top:16px; padding:13px 22px; font-size:1em;">
+                        Request Immediate 24/7 Triage
+                    </button>
+                    <div id="emg-error" class="status-banner" role="alert"></div>
+                </form>
+
+                <div id="emg-result"></div>
+            </div>
+
+            <!-- Track Existing Ticket -->
+            <div class="panel-card wide-form">
+                <h3 style="color:#b91c1c;">Track an Existing Emergency Ticket</h3>
+                <div class="filter-bar" style="box-shadow:none; border:1px solid #fecaca; margin-bottom:14px;">
+                    <input type="text" id="ticket-lookup-input" placeholder="Enter Ticket Code (e.g. EMG-A1B2C3)" aria-label="Emergency ticket code">
+                    <button type="button" id="ticket-lookup-btn" class="btn-danger">Check Status</button>
+                </div>
+                <div id="ticket-lookup-banner" class="status-banner" role="status" aria-live="polite"></div>
+                <div id="ticket-lookup-result"></div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <p>&copy; 2026 Tether. All rights reserved.</p>
+            <a href="customer-login.html" class="social-link">Customer Login</a>
+            <a href="admin-login.html" class="social-link">Admin Login</a>
+            <a href="staff-login.html" class="social-link">Staff Login</a>
+            <a href="supplier-login.html" class="social-link">Supplier Login</a>
+            <a href="https://www.instagram.com/xbstrxkt/" target="_blank" class="social-link">Instagram</a>
+        </div>
+    </footer>
+
+    <script src="tether-app.js"></script>
+    <script>
+        (function () {
+            const { apiFetch, getSelectedBreed, escapeHtml, showBanner, hideBanner, refreshSessionUser, formatDateTime } = window.TetherApp;
+
+            const form = document.getElementById("emergency-form");
+            const ownerInput = document.getElementById("emg-owner");
+            const phoneInput = document.getElementById("emg-phone");
+            const submitBtn = document.getElementById("emg-submit-btn");
+            const errorBanner = document.getElementById("emg-error");
+            const resultBox = document.getElementById("emg-result");
+
+            const lookupInput = document.getElementById("ticket-lookup-input");
+            const lookupBtn = document.getElementById("ticket-lookup-btn");
+            const lookupBanner = document.getElementById("ticket-lookup-banner");
+            const lookupResult = document.getElementById("ticket-lookup-result");
+
+            function renderEmergencyCard(emg) {
+                const sevClass = emg.severity === "critical" ? "badge-red" : emg.severity === "urgent" ? "badge-amber" : "badge-blue";
+                return `
+                    <div class="triage-alert">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                            <h3 style="margin:0;">Ticket ${escapeHtml(emg.ticket_code)}</h3>
+                            <div class="badge-row" style="margin:0;">
+                                <span class="badge ${sevClass}">${escapeHtml(emg.severity.toUpperCase())}</span>
+                                <span class="badge badge-gray">STATUS: ${escapeHtml(emg.status.toUpperCase())}</span>
+                            </div>
+                        </div>
+                        <p style="margin:12px 0; font-weight:600; color:#7f1d1d; line-height:1.6;">
+                            ${escapeHtml(emg.triage_guidance)}
+                        </p>
+                        <div style="background:white; padding:14px; border-radius:8px; border:1px solid #fed7aa;">
+                            <p style="margin:0 0 6px;"><strong>Pet:</strong> ${escapeHtml(emg.pet_name)} (${escapeHtml(emg.pet_species)}${emg.pet_breed ? " &bull; " + escapeHtml(emg.pet_breed) : ""}) &bull; <strong>Owner:</strong> ${escapeHtml(emg.owner_name)} (${escapeHtml(emg.owner_phone)})</p>
+                            <p style="margin:0 0 6px;"><strong>Symptoms:</strong> ${escapeHtml(emg.symptoms)}</p>
+                            ${emg.assigned_clinic_name ? `
+                                <p style="margin:8px 0 0; color:#14532d;">
+                                    <strong>Assigned 24/7 Clinic:</strong> ${escapeHtml(emg.assigned_clinic_name)} (${escapeHtml(emg.assigned_vet_name)})<br>
+                                    <strong>Emergency Phone:</strong> ${escapeHtml(emg.assigned_clinic_phone)} &bull; <strong>Location:</strong> ${escapeHtml(emg.assigned_clinic_location || "")}
+                                </p>
+                            ` : ""}
+                            <small style="color:#666; display:block; margin-top:8px;">Updated: ${escapeHtml(formatDateTime(emg.updated_at))}</small>
+                        </div>
+                    </div>
+                `;
+            }
+
+            form.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                hideBanner(errorBanner);
+                submitBtn.disabled = true;
+
+                try {
+                    const res = await apiFetch("/api/emergencies", {
+                        method: "POST",
+                        body: {
+                            owner_name: ownerInput.value.trim(),
+                            owner_phone: phoneInput.value.trim(),
+                            pet_name: document.getElementById("emg-pet-name").value.trim(),
+                            pet_species: document.getElementById("emg-species").value,
+                            pet_breed: getSelectedBreed(document.getElementById("emg-breed")),
+                            severity: document.getElementById("emg-severity").value,
+                            location: document.getElementById("emg-location").value.trim(),
+                            symptoms: document.getElementById("emg-symptoms").value.trim(),
+                        },
+                    });
+                    resultBox.innerHTML = renderEmergencyCard(res.emergency);
+                    lookupInput.value = res.emergency.ticket_code;
+                    document.getElementById("emg-symptoms").value = "";
+                } catch (err) {
+                    showBanner(errorBanner, "error", escapeHtml(err.message));
+                } finally {
+                    submitBtn.disabled = false;
+                }
+            });
+
+            async function checkTicket() {
+                hideBanner(lookupBanner);
+                lookupResult.innerHTML = "";
+                const code = lookupInput.value.trim();
+                if (!code) {
+                    showBanner(lookupBanner, "error", "Please enter a ticket code (e.g. EMG-XXXXXX).");
+                    return;
+                }
+                try {
+                    const res = await apiFetch(`/api/emergencies/${encodeURIComponent(code)}`);
+                    lookupResult.innerHTML = renderEmergencyCard(res.emergency);
+                } catch (err) {
+                    showBanner(lookupBanner, "error", escapeHtml(err.message));
+                }
+            }
+
+            lookupBtn.addEventListener("click", checkTicket);
+            lookupInput.addEventListener("keydown", (e) => {
+                if (e.key === "Enter") checkTicket();
+            });
+
+            refreshSessionUser().then((user) => {
+                if (user) {
+                    if (!ownerInput.value) ownerInput.value = user.name || "";
+                    if (!phoneInput.value) phoneInput.value = user.phone || "";
+                }
+            });
+        })();
+    </script>
+</body>
+
+</html>
